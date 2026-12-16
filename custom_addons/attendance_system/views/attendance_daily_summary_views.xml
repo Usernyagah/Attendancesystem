@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_attendance_daily_summary_list" model="ir.ui.view">
+        <field name="name">attendance.daily.summary.list</field>
+        <field name="model">attendance.daily.summary</field>
+        <field name="arch" type="xml">
+            <list string="Daily Attendance Summary" create="0" decoration-success="status in ('on_time', 'checked_in')" decoration-warning="status in ('late', 'early_leave', 'late_and_early')" decoration-danger="status == 'absent'">
+                <field name="date"/>
+                <field name="employee_id" widget="many2one_avatar_employee"/>
+                <field name="department_id" optional="show"/>
+                <field name="shift_id" optional="show"/>
+                <field name="first_check_in"/>
+                <field name="last_check_out"/>
+                <field name="worked_hours" widget="float_time" sum="Total Worked"/>
+                <field name="expected_hours" widget="float_time" sum="Total Expected"/>
+                <field name="overtime_hours" widget="float_time" sum="Total Overtime"/>
+                <field name="late_minutes" sum="Total Late (Min)"/>
+                <field name="early_leave_minutes" sum="Total Early (Min)"/>
+                <field name="punch_count" optional="hidden"/>
+                <field name="status" widget="badge" decoration-success="status in ('on_time', 'checked_in')" decoration-warning="status in ('late', 'early_leave', 'late_and_early')" decoration-danger="status == 'absent'" decoration-muted="status == 'off_day'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_attendance_daily_summary_pivot" model="ir.ui.view">
+        <field name="name">attendance.daily.summary.pivot</field>
+        <field name="model">attendance.daily.summary</field>
+        <field name="arch" type="xml">
+            <pivot string="Monthly Attendance Summary">
+                <field name="department_id" type="row"/>
+                <field name="employee_id" type="row"/>
+                <field name="status" type="col"/>
+                <field name="worked_hours" type="measure" widget="float_time"/>
+                <field name="overtime_hours" type="measure" widget="float_time"/>
+                <field name="late_minutes" type="measure"/>
+                <field name="early_leave_minutes" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_attendance_daily_summary_graph" model="ir.ui.view">
+        <field name="name">attendance.daily.summary.graph</field>
+        <field name="model">attendance.daily.summary</field>
+        <field name="arch" type="xml">
+            <graph string="Attendance Trends" type="bar">
+                <field name="date" interval="day"/>
+                <field name="status"/>
+                <field name="worked_hours" type="measure" widget="float_time"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_attendance_daily_summary_search" model="ir.ui.view">
+        <field name="name">attendance.daily.summary.search</field>
+        <field name="model">attendance.daily.summary</field>
+        <field name="arch" type="xml">
+            <search string="Search Daily Summaries">
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="shift_id"/>
+                <filter name="filter_absent" string="Absent" domain="[('status', '=', 'absent')]"/>
+                <filter name="filter_late" string="Late" domain="[('status', 'in', ('late', 'late_and_early'))]"/>
+                <filter name="filter_on_time" string="On Time" domain="[('status', 'in', ('on_time', 'checked_in'))]"/>
+                <group>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_attendance_daily_summary" model="ir.actions.act_window">
+        <field name="name">Daily &amp; Monthly Summary</field>
+        <field name="res_model">attendance.daily.summary</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="view_attendance_daily_summary_search"/>
+    </record>
+
+    <record id="view_attendance_summary_wizard_form" model="ir.ui.view">
+        <field name="name">attendance.summary.wizard.form</field>
+        <field name="model">attendance.summary.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate &amp; Export Attendance Summary">
+                <group>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                </group>
+                <footer>
+                    <button name="action_generate_and_open" string="Generate &amp; View Report" type="object" class="btn-primary"/>
+                    <button name="action_export_csv" string="Export CSV" type="object" class="btn-secondary"/>
+                    <button string="Cancel" class="btn-link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_attendance_summary_wizard" model="ir.actions.act_window">
+        <field name="name">Generate &amp; Export Report</field>
+        <field name="res_model">attendance.summary.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

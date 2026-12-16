@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Sequence for Regularization Requests -->
+        <record id="seq_attendance_regularization" model="ir.sequence">
+            <field name="name">Attendance Regularization</field>
+            <field name="code">attendance.regularization</field>
+            <field name="prefix">REG/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Default Standard Day Shift -->
+        <record id="default_shift_standard" model="attendance.shift">
+            <field name="name">Standard Day Shift (08:00 - 17:00)</field>
+            <field name="code">SHIFT-DAY</field>
+            <field name="start_hour">8.0</field>
+            <field name="end_hour">17.0</field>
+            <field name="grace_late_minutes">10</field>
+            <field name="grace_early_minutes">10</field>
+            <field name="lunch_hours">1.0</field>
+        </record>
+
+        <!-- Default Main Office Location -->
+        <record id="default_location_hq" model="attendance.location">
+            <field name="name">Main Office (HQ)</field>
+            <field name="code">HQ-01</field>
+            <field name="address">Headquarters</field>
+            <field name="enforce_geofence" eval="True"/>
+            <field name="latitude">-1.2863890</field>
+            <field name="longitude">36.8172230</field>
+            <field name="radius_meters">250</field>
+            <field name="enforce_ip" eval="False"/>
+        </record>
+
+        <!-- Enable systray check-in and configure default shift on main company -->
+        <record id="base.main_company" model="res.company">
+            <field name="attendance_from_systray" eval="True"/>
+            <field name="attendance_device_tracking" eval="True"/>
+            <field name="absence_management" eval="True"/>
+            <field name="default_attendance_shift_id" ref="default_shift_standard"/>
+            <field name="attendance_system_brand_name">Attendance System</field>
+            <field name="attendance_focus_mode" eval="True"/>
+        </record>
+
+        <!-- Scheduled Cron: Generate Daily Attendance Summaries -->
+        <record id="ir_cron_attendance_daily_summary" model="ir.cron">
+            <field name="name">Attendance System: Generate Daily Attendance Summaries</field>
+            <field name="model_id" ref="model_attendance_daily_summary"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_generate_daily_summaries()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_attendance_system" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.attendance.system</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hr_attendance.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='hr_attendance']" position="inside">
+                <block title="Attendance System: Shifts &amp; Geofencing" name="attendance_system_policy_settings">
+                    <setting string="Default Work Shift" company_dependent="1" help="Default shift applied to employees without an assigned shift.">
+                        <field name="default_attendance_shift_id"/>
+                    </setting>
+                    <setting string="Enforce GPS Geofencing" company_dependent="1" help="Require employee GPS coordinates to fall within an authorized Attendance Location radius.">
+                        <field name="attendance_enforce_geofence"/>
+                    </setting>
+                    <setting string="Enforce IP Whitelist" company_dependent="1" help="Require check-ins and check-outs from approved office IP addresses or CIDR ranges.">
+                        <field name="attendance_enforce_ip"/>
+                    </setting>
+                </block>
+                <block title="Attendance System: Branding &amp; UI" name="attendance_system_branding_settings">
+                    <setting string="System Brand Name" company_dependent="1" help="Display name shown on the Attendance System dashboard and browser title.">
+                        <field name="attendance_system_brand_name"/>
+                    </setting>
+                    <setting string="Focused Attendance UI" company_dependent="1" help="Hide unrelated Odoo apps from navigation so users stay focused on Attendance System.">
+                        <field name="attendance_focus_mode"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

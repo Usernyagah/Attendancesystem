@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- OWL Client Actions -->
+    <record id="action_attendance_system_dashboard" model="ir.actions.client">
+        <field name="name">Attendance Dashboard</field>
+        <field name="tag">attendance_system.dashboard</field>
+        <field name="path">attendance-dashboard</field>
+    </record>
+
+    <record id="action_attendance_system_qr_scanner" model="ir.actions.client">
+        <field name="name">QR &amp; Badge Check-In</field>
+        <field name="tag">attendance_system.qr_scanner</field>
+        <field name="path">attendance-qr</field>
+    </record>
+
+    <!-- Rebrand & promote the root Attendance menu as the default app -->
+    <record id="hr_attendance.menu_hr_attendance_root" model="ir.ui.menu">
+        <field name="name">Attendance System</field>
+        <field name="sequence">1</field>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
+        <field name="action" ref="action_attendance_system_dashboard"/>
+        <field name="web_icon">attendance_system,static/description/icon.png</field>
+    </record>
+
+    <!-- Dashboard Menu (first submenu) -->
+    <menuitem
+        id="menu_attendance_system_dashboard"
+        name="Dashboard"
+        parent="hr_attendance.menu_hr_attendance_root"
+        action="action_attendance_system_dashboard"
+        sequence="1"
+        groups="base.group_user"/>
+
+    <!-- QR & Badge Scanner -->
+    <menuitem
+        id="menu_attendance_system_qr_scanner"
+        name="QR Check-In"
+        parent="hr_attendance.menu_hr_attendance_root"
+        action="action_attendance_system_qr_scanner"
+        sequence="3"
+        groups="base.group_user"/>
+
+    <!-- My Attendances for regular employees -->
+    <menuitem
+        id="menu_attendance_system_my_attendances"
+        name="My Attendances"
+        parent="hr_attendance.menu_hr_attendance_root"
+        action="action_my_attendances"
+        sequence="4"
+        groups="base.group_user"/>
+
+    <!-- Regularizations -->
+    <menuitem
+        id="menu_attendance_system_regularizations"
+        name="Regularizations"
+        parent="hr_attendance.menu_hr_attendance_root"
+        sequence="8"
+        groups="base.group_user"/>
+
+    <menuitem
+        id="menu_attendance_system_regularization_all"
+        name="Regularization Requests"
+        parent="menu_attendance_system_regularizations"
+        action="action_attendance_regularization"
+        sequence="1"
+        groups="base.group_user"/>
+
+    <menuitem
+        id="menu_attendance_system_regularization_pending"
+        name="Pending Approvals"
+        parent="menu_attendance_system_regularizations"
+        action="action_attendance_regularization_pending"
+        sequence="2"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <!-- Reporting submenus: Daily Summary & Generate/Export -->
+    <menuitem
+        id="menu_attendance_system_daily_summary"
+        name="Daily &amp; Monthly Summary"
+        parent="hr_attendance.menu_hr_attendance_reporting"
+        action="action_attendance_daily_summary"
+        sequence="5"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_summary_wizard"
+        name="Generate &amp; Export CSV"
+        parent="hr_attendance.menu_hr_attendance_reporting"
+        action="action_attendance_summary_wizard"
+        sequence="15"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <!-- Shifts & Locations -->
+    <menuitem
+        id="menu_attendance_system_shifts"
+        name="Work Shifts"
+        parent="hr_attendance.menu_hr_attendance_configuration"
+        action="action_attendance_shift"
+        sequence="20"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_locations"
+        name="Geofence Locations"
+        parent="hr_attendance.menu_hr_attendance_configuration"
+        action="action_attendance_location"
+        sequence="30"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <!-- Biometric & Sync Devices -->
+    <menuitem
+        id="menu_attendance_system_devices"
+        name="Biometric Devices"
+        parent="hr_attendance.menu_hr_attendance_configuration"
+        action="action_attendance_biometric_device"
+        sequence="40"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_device_logs"
+        name="Device Sync Logs"
+        parent="hr_attendance.menu_hr_attendance_configuration"
+        action="action_attendance_biometric_log"
+        sequence="50"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+</odoo>

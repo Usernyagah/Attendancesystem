@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_attendance_biometric_device_list" model="ir.ui.view">
+        <field name="name">attendance.biometric.device.list</field>
+        <field name="model">attendance.biometric.device</field>
+        <field name="arch" type="xml">
+            <list string="Biometric &amp; Sync Devices">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="device_type"/>
+                <field name="location_id"/>
+                <field name="ip_address"/>
+                <field name="last_sync"/>
+                <field name="log_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_attendance_biometric_device_form" model="ir.ui.view">
+        <field name="name">attendance.biometric.device.form</field>
+        <field name="model">attendance.biometric.device</field>
+        <field name="arch" type="xml">
+            <form string="Biometric Device">
+                <header>
+                    <button name="action_process_pending_logs" string="Process Pending Logs" type="object" class="btn-primary"/>
+                    <button name="action_regenerate_token" string="Regenerate Token" type="object" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-list-alt">
+                            <field name="log_count" widget="statinfo" string="Sync Logs"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Main Lobby ZKTeco Terminal"/></h1>
+                    </div>
+                    <group>
+                        <group string="Device Configuration">
+                            <field name="code"/>
+                            <field name="device_type"/>
+                            <field name="location_id"/>
+                            <field name="ip_address"/>
+                            <field name="port"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Webhook Integration">
+                            <field name="webhook_url" widget="CopyClipboardURL"/>
+                            <field name="api_token" widget="CopyClipboardChar"/>
+                            <field name="last_sync"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_attendance_biometric_log_list" model="ir.ui.view">
+        <field name="name">attendance.biometric.log.list</field>
+        <field name="model">attendance.biometric.log</field>
+        <field name="arch" type="xml">
+            <list string="Biometric Punch Logs" decoration-success="state == 'processed'" decoration-danger="state == 'error'" decoration-warning="state == 'pending'">
+                <header>
+                    <button name="action_process_log" string="Process Selected Logs" type="object" class="btn-primary"/>
+                </header>
+                <field name="punch_time"/>
+                <field name="device_id"/>
+                <field name="employee_identifier"/>
+                <field name="employee_id" widget="many2one_avatar_employee"/>
+                <field name="punch_type"/>
+                <field name="state" widget="badge" decoration-success="state == 'processed'" decoration-danger="state == 'error'" decoration-warning="state == 'pending'"/>
+                <field name="attendance_id"/>
+                <field name="error_message"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_attendance_biometric_log_form" model="ir.ui.view">
+        <field name="name">attendance.biometric.log.form</field>
+        <field name="model">attendance.biometric.log</field>
+        <field name="arch" type="xml">
+            <form string="Biometric Punch Log">
+                <header>
+                    <button name="action_process_log" string="Process Punch" type="object" class="btn-primary" invisible="state == 'processed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="device_id"/>
+                            <field name="employee_identifier"/>
+                            <field name="employee_id"/>
+                            <field name="punch_time"/>
+                            <field name="punch_type"/>
+                        </group>
+                        <group>
+                            <field name="attendance_id"/>
+                            <field name="error_message"/>
+                            <field name="raw_payload"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_attendance_biometric_device" model="ir.actions.act_window">
+        <field name="name">Biometric Devices</field>
+        <field name="res_model">attendance.biometric.device</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_attendance_biometric_log" model="ir.actions.act_window">
+        <field name="name">Device Sync Logs</field>
+        <field name="res_model">attendance.biometric.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

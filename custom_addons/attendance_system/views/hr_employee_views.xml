@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_inherit_attendance_system" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.attendance.system</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr_attendance.view_employee_form_inherit_hr_attendance"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='identification_group']" position="inside">
+                <field name="attendance_shift_id"/>
+                <field name="allowed_location_ids" widget="many2many_tags"/>
+                <field name="biometric_uid"/>
+                <label for="qr_token"/>
+                <div class="o_row">
+                    <field name="qr_token" readonly="1"/>
+                    <button name="action_regenerate_qr_token" string="Regenerate QR" type="object" class="btn-link"/>
+                </div>
+                <field name="qr_code_image" widget="image" options="{'size': [140, 140]}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

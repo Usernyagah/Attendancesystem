@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_attendance_shift_list" model="ir.ui.view">
+        <field name="name">attendance.shift.list</field>
+        <field name="model">attendance.shift</field>
+        <field name="arch" type="xml">
+            <list string="Work Shifts">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="start_hour" widget="float_time"/>
+                <field name="end_hour" widget="float_time"/>
+                <field name="lunch_hours" widget="float_time"/>
+                <field name="expected_hours" widget="float_time"/>
+                <field name="grace_late_minutes"/>
+                <field name="grace_early_minutes"/>
+                <field name="employee_count"/>
+                <field name="active" optional="hidden"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_attendance_shift_form" model="ir.ui.view">
+        <field name="name">attendance.shift.form</field>
+        <field name="model">attendance.shift</field>
+        <field name="arch" type="xml">
+            <form string="Work Shift">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Morning Shift (08:00 - 17:00)"/></h1>
+                    </div>
+                    <group>
+                        <group string="Schedule">
+                            <field name="code"/>
+                            <field name="start_hour" widget="float_time"/>
+                            <field name="end_hour" widget="float_time"/>
+                            <field name="lunch_hours" widget="float_time"/>
+                            <field name="expected_hours" widget="float_time"/>
+                        </group>
+                        <group string="Tolerance &amp; Company">
+                            <field name="grace_late_minutes"/>
+                            <field name="grace_early_minutes"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Working Days">
+                        <group>
+                            <field name="work_mon"/>
+                            <field name="work_tue"/>
+                            <field name="work_wed"/>
+                            <field name="work_thu"/>
+                        </group>
+                        <group>
+                            <field name="work_fri"/>
+                            <field name="work_sat"/>
+                            <field name="work_sun"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_attendance_shift" model="ir.actions.act_window">
+        <field name="name">Work Shifts</field>
+        <field name="res_model">attendance.shift</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="layout_inherit_attendance_system" inherit_id="web.layout" name="Attendance System Page Title">
+        <xpath expr="//title" position="replace">
+            <title t-esc="title or 'Attendance System'"/>
+        </xpath>
+    </template>
+
+    <template id="login_layout_inherit_attendance_system" inherit_id="web.login_layout" name="Attendance System Login Branding">
+        <xpath expr="//div[hasclass('border-top')]" position="replace">
+            <div class="text-center small mt-4 pt-3 border-top" t-if="not disable_footer">
+                <t t-if="not disable_database_manager">
+                    <a class="border-end pe-2 me-1" href="/web/database/manager">Manage Databases</a>
+                </t>
+                <span class="text-muted fw-semibold">Attendance System</span>
+            </div>
+        </xpath>
+    </template>
+</odoo>

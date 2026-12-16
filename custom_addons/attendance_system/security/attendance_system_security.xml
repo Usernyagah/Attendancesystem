@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Regularization multi-company rule -->
+        <record id="attendance_regularization_company_rule" model="ir.rule">
+            <field name="name">Attendance Regularization multi company rule</field>
+            <field name="model_id" ref="model_attendance_regularization"/>
+            <field name="global" eval="True"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <!-- Regularization: Admin / Manager full access -->
+        <record id="attendance_regularization_admin_rule" model="ir.rule">
+            <field name="name">Attendance Regularization: Manager full access</field>
+            <field name="model_id" ref="model_attendance_regularization"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('hr_attendance.group_hr_attendance_user'))]"/>
+        </record>
+
+        <!-- Regularization: Officer sees managed employees or own -->
+        <record id="attendance_regularization_officer_rule" model="ir.rule">
+            <field name="name">Attendance Regularization: Officer managed employees</field>
+            <field name="model_id" ref="model_attendance_regularization"/>
+            <field name="domain_force">['|', '|', ('employee_id.attendance_manager_id', '=', user.id), ('manager_id', '=', user.id), ('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('hr_attendance.group_hr_attendance_officer'))]"/>
+        </record>
+
+        <!-- Regularization: Employee sees and manages own requests -->
+        <record id="attendance_regularization_user_rule" model="ir.rule">
+            <field name="name">Attendance Regularization: Own requests</field>
+            <field name="model_id" ref="model_attendance_regularization"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <!-- Daily Summary: User sees own; Officer sees all/managed -->
+        <record id="attendance_daily_summary_user_rule" model="ir.rule">
+            <field name="name">Attendance Daily Summary: Own summary</field>
+            <field name="model_id" ref="model_attendance_daily_summary"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="attendance_daily_summary_officer_rule" model="ir.rule">
+            <field name="name">Attendance Daily Summary: Officer full access</field>
+            <field name="model_id" ref="model_attendance_daily_summary"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('hr_attendance.group_hr_attendance_officer'))]"/>
+        </record>
+    </data>
+</odoo>
