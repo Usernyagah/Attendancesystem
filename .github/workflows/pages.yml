@@ -3,7 +3,7 @@ name: Deploy Attendance System to GitHub Pages
 on:
   push:
     branches:
-      - main
+      - "19.0"
   workflow_dispatch:
 
 permissions:
