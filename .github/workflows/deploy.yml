@@ -1,0 +1,87 @@
+name: Deploy Odoo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # Docker image name
+  IMAGE_NAME: ghcr.io/${{ github.repository }}/odoo
+  # Container registry password (set as secret)
+  REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+  # Odoo admin password (set as secret)
+  ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+  # Odoo database password (set as secret)
+  DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+  # SSH host for deployment (set as secret)
+  SSH_HOST: ${{ secrets.SSH_HOST }}
+  SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+  # SSH private key for deployment (set as secret)
+  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+  # Target directory on the server
+  TARGET_DIR: /opt/odoo
+
+jobs:
+  build-and-push:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: latest
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:cache
+          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:cache,mode=max
+
+  deploy:
+    name: Deploy to Server
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: always() && secrets.SSH_PRIVATE_KEY != ''
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy to server via SSH
+        run: |
+          rsync -avz -e "ssh -o StrictHostKeyChecking=no" . ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:${{ env.TARGET_DIR }}
+
+      - name: Restart Odoo container on server
+        run: |
+          ssh ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "
+            cd ${{ env.TARGET_DIR }} &&
+            docker-compose down ||
+            true &&
+            docker-compose pull odoo &&
+            docker-compose up -d
+          "
