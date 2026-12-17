@@ -1,9 +1,18 @@
 .o_main_navbar {
-    background: linear-gradient(90deg, #1e293b 0%, #312e81 100%) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    background: linear-gradient(90deg, #3B013A 0%, #5C055B 55%, #922791 100%) !important;
+    border-bottom: 2px solid #E09619 !important;
 }
 
 .o_main_navbar .o_menu_brand {
     font-weight: 700 !important;
     letter-spacing: 0.02em;
+}
+
+.btn-primary {
+    --btn-bg: #922791;
+    --btn-border-color: #922791;
+    --btn-hover-bg: #9E169C;
+    --btn-hover-border-color: #9E169C;
+    --btn-active-bg: #5C055B;
+    --btn-active-border-color: #5C055B;
 }

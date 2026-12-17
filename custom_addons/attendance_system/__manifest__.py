@@ -1,9 +1,9 @@
 {
-    'name': 'Attendance System',
+    'name': 'Word of Truth Attendance System',
     'version': '19.0.1.0.0',
     'category': 'Human Resources/Attendances',
     'sequence': 1,
-    'summary': 'Complete Attendance Management System with Shifts, Geofencing, Regularization, QR/Biometric Sync & Dashboard',
+    'summary': 'Word Of Truth Technical & Vocational Centre Attendance Management System',
     'description': """
 Attendance System for Odoo 19
 =============================
@@ -26,6 +26,7 @@ Transforms Odoo into a focused Attendance Management System featuring:
         'security/attendance_system_security.xml',
         'security/ir.model.access.csv',
         'data/attendance_system_data.xml',
+        'data/wotc_branding_data.xml',
         'views/attendance_shift_views.xml',
         'views/attendance_location_views.xml',
         'views/attendance_regularization_views.xml',

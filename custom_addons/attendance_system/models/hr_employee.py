@@ -48,7 +48,7 @@ class HrEmployee(models.Model):
             qr = qrcode.QRCode(version=1, box_size=8, border=2)
             qr.add_data(f'ODOO-ATT:{employee.qr_token}')
             qr.make(fit=True)
-            img = qr.make_image(fill_color='#1e293b', back_color='white')
+            img = qr.make_image(fill_color='#5C055B', back_color='white')
             buf = io.BytesIO()
             img.save(buf, format='PNG')
             employee.qr_code_image = base64.b64encode(buf.getvalue())

@@ -134,7 +134,12 @@ class AttendanceSystemController(http.Controller):
 
         return {
             'date': str(target_date),
-            'brand_name': company.attendance_system_brand_name or 'Attendance System',
+            'brand_name': company.attendance_system_brand_name or 'Word of Truth Attendance System',
+            'company_name': company.name,
+            'company_address': f"{company.street or 'Maai Mahiu Town, Muthaiga Estate'}, {company.city or 'Naivasha, Kenya'}",
+            'company_phone': company.phone or '+254 705 379 234',
+            'company_email': company.email or 'info@wordoftruthcentre.co.ke',
+            'company_website': company.website or 'https://wordoftruthcentre.co.ke',
             'is_officer': is_officer,
             'is_admin': is_admin,
             'enforce_geofence': company.attendance_enforce_geofence,

@@ -1,23 +1,40 @@
 .o_attendance_dashboard {
-    background-color: #f8fafc;
+    background-color: #f9f6fb;
     min-height: 100%;
 
     .o_att_hero {
-        background: linear-gradient(135deg, #1e293b 0%, #3730a3 100%);
+        background: linear-gradient(135deg, #3B013A 0%, #5C055B 55%, #922791 100%);
         color: #ffffff;
         border-radius: 14px;
-        box-shadow: 0 10px 25px rgba(30, 41, 59, 0.15);
+        border-bottom: 3px solid #E09619;
+        box-shadow: 0 12px 28px rgba(59, 1, 58, 0.22);
+    }
+
+    .o_wotc_logo_badge {
+        width: 70px;
+        height: 70px;
+        border-radius: 14px;
+        background: #ffffff;
+        padding: 4px;
+        object-fit: contain;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .o_wotc_gold_pill {
+        background-color: #E09619;
+        color: #2b022a;
+        font-weight: 700;
     }
 
     .o_att_kpi_card {
-        border: 1px solid #e2e8f0;
+        border: 1px solid #eadcf0;
         border-radius: 12px;
         background: #ffffff;
         transition: transform 0.15s ease, box-shadow 0.15s ease;
 
         &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+            box-shadow: 0 8px 20px rgba(92, 5, 91, 0.10);
         }
 
         .o_att_kpi_icon {
@@ -32,7 +49,7 @@
     }
 
     .o_att_panel {
-        border: 1px solid #e2e8f0;
+        border: 1px solid #eadcf0;
         border-radius: 12px;
         background: #ffffff;
     }
@@ -43,5 +60,12 @@
         padding: 0.25rem 0.65rem;
         border-radius: 999px;
         display: inline-block;
+    }
+
+    .o_wotc_footer_strip {
+        background: #ffffff;
+        border: 1px solid #eadcf0;
+        border-radius: 12px;
+        color: #283d50;
     }
 }

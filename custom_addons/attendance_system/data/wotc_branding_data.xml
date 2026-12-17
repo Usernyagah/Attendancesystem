@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Word Of Truth Technical & Vocational Centre Official Details & Logo -->
+        <record id="base.main_company" model="res.company">
+            <field name="name">Word Of Truth Technical &amp; Vocational Centre</field>
+            <field name="street">Maai Mahiu Town, Muthaiga Estate</field>
+            <field name="city">Maai Mahiu, Naivasha</field>
+            <field name="email">info@wordoftruthcentre.co.ke</field>
+            <field name="phone">+254 705 379 234</field>
+            <field name="website">https://wordoftruthcentre.co.ke</field>
+            <field name="logo" type="base64" file="attendance_system/static/src/img/wotc-emblem.png"/>
+            <field name="attendance_system_brand_name">Word of Truth Attendance System</field>
+            <field name="attendance_from_systray" eval="True"/>
+            <field name="attendance_device_tracking" eval="True"/>
+            <field name="absence_management" eval="True"/>
+            <field name="attendance_focus_mode" eval="True"/>
+        </record>
+
+        <!-- Update seeded HQ location to Maai Mahiu Campus -->
+        <record id="default_location_hq" model="attendance.location">
+            <field name="name">Main Campus - Maai Mahiu</field>
+            <field name="code">WOT-HQ</field>
+            <field name="address">Maai Mahiu Town, Muthaiga Estate, Naivasha, Nakuru County, Kenya</field>
+            <field name="latitude">-0.9854000</field>
+            <field name="longitude">36.5835000</field>
+            <field name="radius_meters">250</field>
+        </record>
+    </data>
+</odoo>

@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "attendance_system_gh_pages_v1";
+  const STORAGE_KEY = "wotc_attendance_gh_pages_v1";
 
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -15,8 +15,8 @@
       shifts: [
         {
           id: 1,
-          name: "Standard Day Shift (08:00 - 17:00)",
-          code: "SHIFT-DAY",
+          name: "Standard Campus Shift (08:00 - 17:00)",
+          code: "WOT-DAY",
           startTime: "08:00",
           endTime: "17:00",
           graceMinutes: 10,
@@ -25,18 +25,18 @@
       locations: [
         {
           id: 1,
-          name: "Main Office (HQ)",
-          code: "HQ-01",
-          latitude: -1.286389,
-          longitude: 36.817223,
+          name: "Main Campus - Maai Mahiu",
+          code: "WOT-HQ",
+          latitude: -0.985400,
+          longitude: 36.583500,
           radiusMeters: 250,
         },
       ],
       employees: [
-        { id: 1, name: "Dennis Nyagah", department: "Engineering", shiftId: 1, badge: "BADGE-101", bioUid: "BIO-101", qrToken: "QR-DENNIS-101", role: "Manager" },
-        { id: 2, name: "Alice Wanjiku", department: "Operations", shiftId: 1, badge: "BADGE-102", bioUid: "BIO-102", qrToken: "QR-ALICE-102", role: "Employee" },
-        { id: 3, name: "Brian Otieno", department: "Engineering", shiftId: 1, badge: "BADGE-103", bioUid: "BIO-103", qrToken: "QR-BRIAN-103", role: "Employee" },
-        { id: 4, name: "Grace Muthoni", department: "HR", shiftId: 1, badge: "BADGE-104", bioUid: "BIO-104", qrToken: "QR-GRACE-104", role: "Employee" },
+        { id: 1, name: "Dennis Nyagah", department: "Administration", shiftId: 1, badge: "WOT-101", bioUid: "BIO-101", qrToken: "WOT-QR-101", role: "Administrator" },
+        { id: 2, name: "Grace Muthoni", department: "Theology & Ministry", shiftId: 1, badge: "WOT-102", bioUid: "BIO-102", qrToken: "WOT-QR-102", role: "Instructor" },
+        { id: 3, name: "Brian Otieno", department: "ICT & Computing", shiftId: 1, badge: "WOT-103", bioUid: "BIO-103", qrToken: "WOT-QR-103", role: "Instructor" },
+        { id: 4, name: "Alice Wanjiku", department: "Hospitality & Catering", shiftId: 1, badge: "WOT-104", bioUid: "BIO-104", qrToken: "WOT-QR-104", role: "Staff" },
       ],
       attendances: [
         { id: 1, employeeId: 2, date: today, checkIn: "07:56", checkOut: "", source: "qr_code", locationId: 1 },
@@ -52,15 +52,15 @@
           checkIn: "08:05",
           checkOut: "17:00",
           locationId: 1,
-          reason: "Badge left at reception desk.",
+          reason: "Badge left at Maai Mahiu reception desk.",
           status: "submitted",
         },
       ],
       devices: [
-        { id: 1, name: "Main Lobby ZKTeco Terminal", code: "ZK-HQ-01", token: "demo-device-token" },
+        { id: 1, name: "Maai Mahiu Main Gate Terminal", code: "ZK-WOT-01", token: "demo-device-token" },
       ],
       bioLogs: [
-        { id: 1, deviceName: "Main Lobby ZKTeco Terminal", identifier: "BIO-103", punchTime: `${today} 08:24`, punchType: "in", status: "processed" },
+        { id: 1, deviceName: "Maai Mahiu Main Gate Terminal", identifier: "BIO-103", punchTime: `${today} 08:24`, punchType: "in", status: "processed" },
       ],
     };
   }
@@ -324,8 +324,8 @@
     // Mode banner
     document.getElementById("modeBadge").textContent = state.serverUrl ? "Server Linked" : "Browser Demo Mode";
     document.getElementById("modeText").innerHTML = state.serverUrl
-      ? `Linked to Odoo backend <code>${state.serverUrl}</code> for biometric pushes; local UI uses browser demo cache.`
-      : `Running statically on GitHub Pages with browser persistence. Connect a hosted Odoo 19 server under <strong>Biometric &amp; Server</strong>.`;
+      ? `Linked to Word Of Truth Odoo server <code>${state.serverUrl}</code> for biometric pushes.`
+      : `Word Of Truth Technical &amp; Vocational Centre · Motto: <em>Equipping Professional Equippers</em>. Connect your Odoo 19 server under <strong>Biometric &amp; Server</strong>.`;
 
     // Hero
     const filterDateEl = document.getElementById("filterDate");
@@ -355,12 +355,12 @@
     const pendingRegs = state.regularizations.filter((r) => r.status === "submitted");
 
     const kpis = [
-      { label: "Employees", value: state.employees.length, color: "#1e293b" },
-      { label: "Checked In", value: dayRows.filter((r) => r.status === "checked_in").length, color: "#0369a1" },
+      { label: "Staff / Members", value: state.employees.length, color: "#5C055B" },
+      { label: "Checked In", value: dayRows.filter((r) => r.status === "checked_in").length, color: "#922791" },
       { label: "On Time", value: dayRows.filter((r) => r.status === "on_time" || r.status === "checked_in").length, color: "#15803d" },
       { label: "Late", value: dayRows.filter((r) => r.status === "late" || r.status === "late_and_early").length, color: "#b45309" },
       { label: "Absent", value: dayRows.filter((r) => r.status === "absent").length, color: "#b91c1c" },
-      { label: "Regularizations", value: pendingRegs.length, color: "#475569" },
+      { label: "Regularizations", value: pendingRegs.length, color: "#9E169C" },
     ];
     document.getElementById("kpiGrid").innerHTML = kpis.map((k) =>
       `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-value" style="color:${k.color}">${k.value}</div></div>`

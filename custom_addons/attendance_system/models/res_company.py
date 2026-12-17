@@ -18,7 +18,7 @@ class ResCompany(models.Model):
     )
     attendance_system_brand_name = fields.Char(
         string='System Brand Name',
-        default='Attendance System',
+        default='Word of Truth Attendance System',
     )
     attendance_focus_mode = fields.Boolean(
         string='Focused Attendance UI',

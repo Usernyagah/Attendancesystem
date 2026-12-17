@@ -4,6 +4,6 @@ import { WebClient } from "@web/webclient/webclient";
 patch(WebClient.prototype, {
     setup() {
         super.setup(...arguments);
-        this.title.setParts({ zopenerp: "Attendance System" });
+        this.title.setParts({ zopenerp: "Word of Truth Attendance" });
     },
 });
