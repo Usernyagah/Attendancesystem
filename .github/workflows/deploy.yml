@@ -2,24 +2,11 @@ name: Deploy Odoo
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 env:
-  # Docker image name
-  IMAGE_NAME: ghcr.io/${{ github.repository }}/odoo
-  # Container registry password (set as secret)
-  REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-  # Odoo admin password (set as secret)
-  ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-  # Odoo database password (set as secret)
-  DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-  # SSH host for deployment (set as secret)
-  SSH_HOST: ${{ secrets.SSH_HOST }}
-  SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
-  # SSH private key for deployment (set as secret)
-  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-  # Target directory on the server
   TARGET_DIR: /opt/odoo
 
 jobs:
@@ -34,11 +21,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Compute lowercase image name
+        id: meta
+        run: |
+          IMAGE_LOWER=$(echo "ghcr.io/${{ github.repository }}/odoo" | tr '[:upper:]' '[:lower:]')
+          echo "image=${IMAGE_LOWER}" >> "$GITHUB_OUTPUT"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
-      - name: Set up Buildx
-        uses: docker/setup-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -52,36 +45,61 @@ jobs:
         with:
           context: .
           push: true
-          tags: latest
-          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:cache
-          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:cache,mode=max
+          tags: ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=registry,ref=${{ steps.meta.outputs.image }}:cache
+          cache-to: type=registry,ref=${{ steps.meta.outputs.image }}:cache,mode=max
 
   deploy:
     name: Deploy to Server
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: ${{ secrets.SSH_PRIVATE_KEY != '' }}
     steps:
+      - name: Check deployment secrets
+        id: check_secrets
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+        run: |
+          if [ -n "$SSH_PRIVATE_KEY" ] && [ -n "$SSH_HOST" ] && [ -n "$SSH_USERNAME" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SSH deployment secrets are not configured; skipping remote server deploy."
+          fi
+
       - name: Checkout code
+        if: steps.check_secrets.outputs.enabled == 'true'
         uses: actions/checkout@v4
 
       - name: Install SSH key
+        if: steps.check_secrets.outputs.enabled == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy to server via SSH
+        if: steps.check_secrets.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
         run: |
-          rsync -avz -e "ssh -o StrictHostKeyChecking=no" . ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:${{ env.TARGET_DIR }}
+          rsync -avz -e "ssh -o StrictHostKeyChecking=no" . "$SSH_USERNAME@$SSH_HOST:${{ env.TARGET_DIR }}"
 
       - name: Restart Odoo container on server
+        if: steps.check_secrets.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
         run: |
-          ssh ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} "
+          ssh "$SSH_USERNAME@$SSH_HOST" "
             cd ${{ env.TARGET_DIR }} &&
-            docker-compose down ||
-            true &&
-            docker-compose pull odoo &&
-            docker-compose up -d
+            (docker compose down || docker-compose down || true) &&
+            (docker compose pull odoo || docker-compose pull odoo || true) &&
+            (docker compose up -d --build || docker-compose up -d --build)
           "

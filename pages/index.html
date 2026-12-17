@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance System</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23312e81'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 18v14l10 6' fill='none' stroke='%2338bdf8' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navbar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⏱</span>
+        <div>
+          <div class="brand-title">Attendance System</div>
+          <div class="brand-sub">GitHub Pages Web App · Browser Demo &amp; Odoo 19 Client</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="qr">QR Check-In</button>
+        <button class="nav-btn" data-tab="regularizations">Regularizations</button>
+        <button class="nav-btn" data-tab="reports">Reports &amp; CSV</button>
+        <button class="nav-btn" data-tab="config">Shifts &amp; Geofence</button>
+        <button class="nav-btn" data-tab="devices">Biometric &amp; Server</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <select id="activeEmployeeSelect" class="select-sm" title="Switch active user"></select>
+        <button id="resetDemoBtn" class="btn btn-ghost btn-sm" title="Reset sample data">Reset Demo</button>
+      </div>
+    </header>
+
+    <!-- Notice Banner -->
+    <div id="modeBanner" class="mode-banner">
+      <div>
+        <strong id="modeBadge" class="pill pill-info">Browser Demo Mode</strong>
+        <span id="modeText">Running 100% statically on GitHub Pages with local browser persistence. Connect a hosted Odoo 19 server under <strong>Biometric &amp; Server</strong> for live PostgreSQL sync.</span>
+      </div>
+      <div id="liveClock" class="clock"></div>
+    </div>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- 1. DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="hero-card">
+          <div>
+            <div class="hero-tags">
+              <span class="pill pill-light">LIVE SYSTEM</span>
+              <span id="heroGeoPill" class="pill pill-accent">Geofencing Off</span>
+              <span id="heroIpPill" class="pill pill-warn">IP Check Off</span>
+            </div>
+            <h1 id="heroTitle">Welcome, Employee</h1>
+            <p id="heroSubtitle" class="hero-sub"></p>
+          </div>
+          <div class="hero-buttons">
+            <button id="quickPunchBtn" class="btn btn-lg btn-success">Check In</button>
+            <button class="btn btn-light" data-jump="qr">QR Scan</button>
+            <button class="btn btn-outline-light" data-jump="regularizations">Request Regularization</button>
+            <button id="heroExportBtn" class="btn btn-outline-light">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Daily Attendance Status</h2>
+              <div class="filters">
+                <input type="date" id="filterDate" class="input-sm" />
+                <select id="filterDept" class="select-sm">
+                  <option value="">All Departments</option>
+                </select>
+                <select id="filterStatus" class="select-sm">
+                  <option value="">All Statuses</option>
+                  <option value="checked_in">Checked In</option>
+                  <option value="on_time">On Time</option>
+                  <option value="late">Late</option>
+                  <option value="early_leave">Early Leave</option>
+                  <option value="absent">Absent</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Shift</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Worked</th>
+                    <th>Late</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Pending Regularizations</h2>
+                <button class="link-btn" data-jump="regularizations">View All</button>
+              </div>
+              <div id="pendingRegList" class="card-list"></div>
+            </div>
+
+            <div class="panel center-panel">
+              <h3>Active Employee Badge</h3>
+              <div id="activeBadgeCard" class="badge-preview"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. QR & BADGE CHECK-IN -->
+      <section id="tab-qr" class="tab-panel">
+        <div class="two-col equal">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>QR &amp; Badge Terminal</h2>
+              <button id="toggleCameraBtn" class="btn btn-sm btn-outline">Use Camera</button>
+            </div>
+            <p class="muted">Scan a QR token, RFID/Badge number (e.g. <code>BADGE-101</code>), or Biometric ID (e.g. <code>BIO-101</code>).</p>
+            <div id="cameraBox" class="camera-box hidden">
+              <video id="qrVideo" autoplay playsinline></video>
+            </div>
+            <form id="qrScanForm" class="inline-form">
+              <input type="text" id="qrCodeInput" class="input" placeholder="Enter or scan QR token / badge / biometric ID..." required />
+              <button type="submit" class="btn btn-primary">Submit Punch</button>
+            </form>
+            <div id="qrScanResult" class="alert hidden"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Employee Badges (Click to Test Scan)</h2>
+            </div>
+            <div id="employeeBadgesGrid" class="badge-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. REGULARIZATIONS -->
+      <section id="tab-regularizations" class="tab-panel">
+        <div class="two-col equal">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Submit Regularization Request</h2>
+            </div>
+            <form id="regForm" class="stack-form">
+              <label>
+                Employee
+                <select id="regEmployee" class="input" required></select>
+              </label>
+              <label>
+                Request Type
+                <select id="regType" class="input">
+                  <option value="missed_checkin">Missed Check-In</option>
+                  <option value="missed_checkout">Missed Check-Out</option>
+                  <option value="missed_both">Missed Full Day Punch</option>
+                  <option value="time_correction">Time Correction</option>
+                </select>
+              </label>
+              <div class="grid-2">
+                <label>
+                  Date
+                  <input type="date" id="regDate" class="input" required />
+                </label>
+                <label>
+                  Work Location
+                  <select id="regLocation" class="input"></select>
+                </label>
+              </div>
+              <div class="grid-2">
+                <label>
+                  Requested Check-In
+                  <input type="time" id="regCheckIn" class="input" value="08:00" required />
+                </label>
+                <label>
+                  Requested Check-Out
+                  <input type="time" id="regCheckOut" class="input" value="17:00" required />
+                </label>
+              </div>
+              <label>
+                Reason
+                <textarea id="regReason" class="input" rows="3" placeholder="Explain why the punch was missed or needs correction..." required></textarea>
+              </label>
+              <button type="submit" class="btn btn-primary">Submit for Approval</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>All Regularization Requests</h2>
+            </div>
+            <div id="allRegList" class="card-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. REPORTS & CSV -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Daily &amp; Monthly Attendance Summary</h2>
+            <div class="filters">
+              <input type="date" id="reportDateFrom" class="input-sm" />
+              <input type="date" id="reportDateTo" class="input-sm" />
+              <button id="exportReportCsvBtn" class="btn btn-sm btn-primary">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>Shift</th>
+                  <th>First In</th>
+                  <th>Last Out</th>
+                  <th>Worked Hours</th>
+                  <th>Late (Min)</th>
+                  <th>Early (Min)</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. SHIFTS & GEOFENCE -->
+      <section id="tab-config" class="tab-panel">
+        <div class="two-col equal">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Work Shifts</h2>
+            </div>
+            <div id="shiftsList" class="card-list mb-3"></div>
+            <form id="shiftForm" class="stack-form border-top">
+              <h3>Add Work Shift</h3>
+              <div class="grid-2">
+                <label>Shift Name <input type="text" id="shiftName" class="input" placeholder="Night Shift" required /></label>
+                <label>Code <input type="text" id="shiftCode" class="input" placeholder="SHIFT-NIGHT" required /></label>
+              </div>
+              <div class="grid-3">
+                <label>Start (HH:MM) <input type="time" id="shiftStart" class="input" value="08:00" required /></label>
+                <label>End (HH:MM) <input type="time" id="shiftEnd" class="input" value="17:00" required /></label>
+                <label>Late Grace (min) <input type="number" id="shiftGrace" class="input" value="10" min="0" required /></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Shift</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Geofence Locations &amp; Policy</h2>
+            </div>
+            <div class="policy-toggles">
+              <label class="toggle-row">
+                <input type="checkbox" id="toggleEnforceGeo" />
+                <span>Enforce GPS Geofencing on Check-In / Check-Out</span>
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="toggleEnforceIp" />
+                <span>Enforce IP Whitelist Check</span>
+              </label>
+            </div>
+            <div id="locationsList" class="card-list mb-3"></div>
+            <form id="locationForm" class="stack-form border-top">
+              <h3>Add Geofence Location</h3>
+              <div class="grid-2">
+                <label>Location Name <input type="text" id="locName" class="input" placeholder="Branch Office" required /></label>
+                <label>Radius (meters) <input type="number" id="locRadius" class="input" value="250" min="10" required /></label>
+              </div>
+              <div class="grid-2">
+                <label>Latitude <input type="number" step="0.000001" id="locLat" class="input" placeholder="-1.286389" required /></label>
+                <label>Longitude <input type="number" step="0.000001" id="locLon" class="input" placeholder="36.817223" required /></label>
+              </div>
+              <div class="inline-form">
+                <button type="button" id="useCurrentCoordsBtn" class="btn btn-outline btn-sm">Use My GPS</button>
+                <button type="submit" class="btn btn-primary btn-sm">Save Location</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. BIOMETRIC & SERVER -->
+      <section id="tab-devices" class="tab-panel">
+        <div class="two-col equal">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Biometric Webhook Simulator</h2>
+            </div>
+            <p class="muted">Test device punches locally or push directly to your Odoo 19 endpoint <code>POST /attendance_system/biometric/push</code>.</p>
+            <form id="bioPushForm" class="stack-form">
+              <label>
+                Device
+                <select id="bioDeviceSelect" class="input"></select>
+              </label>
+              <div class="grid-2">
+                <label>
+                  Employee Biometric ID / Badge
+                  <input type="text" id="bioEmpIdent" class="input" value="BIO-101" required />
+                </label>
+                <label>
+                  Punch Type
+                  <select id="bioPunchType" class="input">
+                    <option value="auto">Auto Toggle (In/Out)</option>
+                    <option value="in">Check In</option>
+                    <option value="out">Check Out</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary">Send Biometric Punch</button>
+            </form>
+            <div id="bioResult" class="alert hidden mt-2"></div>
+            <h3 class="mt-3">Recent Device Logs</h3>
+            <div id="bioLogsList" class="card-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Odoo 19 Backend Connection</h2>
+            </div>
+            <p class="muted">GitHub Pages serves static assets only. When you host the Odoo 19 + PostgreSQL Docker backend on a VPS/server (via <code>.github/workflows/deploy.yml</code> or <code>docker compose up -d</code>), enter its URL below to send biometric webhook punches directly to your server.</p>
+            <form id="serverConfigForm" class="stack-form">
+              <label>
+                Odoo 19 Server URL (Optional)
+                <input type="url" id="serverUrlInput" class="input" placeholder="https://attendance.yourdomain.com" />
+              </label>
+              <div class="inline-form">
+                <button type="submit" class="btn btn-primary btn-sm">Save Server URL</button>
+                <button type="button" id="clearServerUrlBtn" class="btn btn-outline btn-sm">Use Browser Demo Only</button>
+              </div>
+            </form>
+            <div class="info-box mt-3">
+              <strong>Local / VPS Full Odoo Deployment</strong>
+              <pre><code>docker compose up -d --build
+# Open http://localhost:8069</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
