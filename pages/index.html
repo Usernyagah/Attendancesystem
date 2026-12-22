@@ -9,7 +9,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top White Brand Header (matching wordoftruthcentre.co.ke) + Purple Navigation -->
+    <!-- Top White Brand Header + Purple Navigation -->
     <header class="topbar">
       <div class="topbar-inner">
         <a href="https://wordoftruthcentre.co.ke/" target="_blank" rel="noopener" class="brand" title="Visit wordoftruthcentre.co.ke">
@@ -26,6 +26,7 @@
       <div class="navbar-purple">
         <nav class="nav-tabs" aria-label="Main navigation">
           <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+          <button class="nav-btn" data-tab="directory">Learners &amp; Staff</button>
           <button class="nav-btn" data-tab="qr">QR Check-In</button>
           <button class="nav-btn" data-tab="regularizations">Regularizations</button>
           <button class="nav-btn" data-tab="reports">Reports &amp; CSV</button>
@@ -44,7 +45,7 @@
     <div id="modeBanner" class="mode-banner">
       <div>
         <strong id="modeBadge" class="pill pill-info">Browser Demo Mode</strong>
-        <span id="modeText">Word Of Truth Technical &amp; Vocational Centre · Motto: <em>Equipping Professional Equippers</em>. Connect your Odoo 19 server under <strong>Biometric &amp; Server</strong> for live PostgreSQL sync.</span>
+        <span id="modeText">Word Of Truth Technical &amp; Vocational Centre · Motto: <em>Equipping Professional Equippers</em>.</span>
       </div>
       <div id="liveClock" class="clock"></div>
     </div>
@@ -70,18 +71,32 @@
           <div class="hero-buttons">
             <button id="quickPunchBtn" class="btn btn-lg btn-success">Check In</button>
             <button class="btn btn-light" data-jump="qr">QR Scan</button>
-            <button class="btn btn-outline-light" data-jump="regularizations">Request Regularization</button>
+            <button class="btn btn-outline-light" data-jump="directory">Learners &amp; Staff</button>
+            <button class="btn btn-outline-light" data-jump="regularizations">Regularization</button>
             <button id="heroExportBtn" class="btn btn-outline-light">Export CSV</button>
           </div>
         </div>
 
+        <!-- Category Breakdown Cards -->
+        <div class="group-grid" id="groupBreakdownGrid"></div>
+
+        <!-- KPI Cards -->
         <div class="kpi-grid" id="kpiGrid"></div>
 
         <div class="two-col">
           <div class="panel">
             <div class="panel-head">
-              <h2>Daily Attendance Status</h2>
+              <div>
+                <h2>Daily Attendance Status</h2>
+                <div class="cat-tabs" id="dashCategoryTabs">
+                  <button class="cat-tab active" data-cat="">All</button>
+                  <button class="cat-tab" data-cat="learner">Learners</button>
+                  <button class="cat-tab" data-cat="teaching_staff">Teaching Staff</button>
+                  <button class="cat-tab" data-cat="non_teaching_staff">Non-Teaching</button>
+                </div>
+              </div>
               <div class="filters">
+                <input type="text" id="filterSearch" class="input-sm" placeholder="Search name, ID, course..." />
                 <input type="date" id="filterDate" class="input-sm" />
                 <select id="filterDept" class="select-sm">
                   <option value="">All Departments</option>
@@ -100,9 +115,10 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Staff / Member</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>ID</th>
                     <th>Department</th>
-                    <th>Shift</th>
                     <th>Check-In</th>
                     <th>Check-Out</th>
                     <th>Worked</th>
@@ -113,6 +129,7 @@
                 <tbody id="attendanceTableBody"></tbody>
               </table>
             </div>
+            <div id="dashPagination" class="pagination-bar"></div>
           </div>
 
           <div class="side-stack">
@@ -125,14 +142,100 @@
             </div>
 
             <div class="panel center-panel">
-              <h3>Active Staff QR Badge</h3>
+              <h3>Active Member QR Badge</h3>
               <div id="activeBadgeCard" class="badge-preview"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. QR & BADGE CHECK-IN -->
+      <!-- 2. LEARNERS & STAFF DIRECTORY -->
+      <section id="tab-directory" class="tab-panel">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Learners &amp; Staff Directory</h2>
+                <div class="cat-tabs" id="dirCategoryTabs">
+                  <button class="cat-tab active" data-dir-cat="">All</button>
+                  <button class="cat-tab" data-dir-cat="learner">Learners</button>
+                  <button class="cat-tab" data-dir-cat="teaching_staff">Teaching Staff</button>
+                  <button class="cat-tab" data-dir-cat="non_teaching_staff">Non-Teaching</button>
+                </div>
+              </div>
+              <div class="filters">
+                <input type="text" id="dirSearch" class="input-sm" placeholder="Search directory..." />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Department</th>
+                    <th>Course / Role</th>
+                    <th>Biometric / Badge</th>
+                  </tr>
+                </thead>
+                <tbody id="directoryTableBody"></tbody>
+              </table>
+            </div>
+            <div id="dirPagination" class="pagination-bar"></div>
+          </div>
+
+          <div class="side-stack">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Add Learner or Staff Member</h2>
+              </div>
+              <form id="addMemberForm" class="stack-form">
+                <label>
+                  Full Name
+                  <input type="text" id="newMemberName" class="input" placeholder="e.g. Samuel Mwangi" required />
+                </label>
+                <div class="grid-2">
+                  <label>
+                    Category
+                    <select id="newMemberType" class="input">
+                      <option value="learner">Learner (Student)</option>
+                      <option value="teaching_staff">Teaching Staff</option>
+                      <option value="non_teaching_staff">Non-Teaching Staff</option>
+                    </select>
+                  </label>
+                  <label>
+                    Admission / Staff ID
+                    <input type="text" id="newMemberId" class="input" placeholder="WOT-L091" required />
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label>
+                    Department
+                    <input type="text" id="newMemberDept" class="input" placeholder="ICT & Computing" required />
+                  </label>
+                  <label>
+                    Course / Program / Role
+                    <input type="text" id="newMemberCourse" class="input" placeholder="Diploma in ICT" />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Add to Directory</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Bulk CSV Import</h2>
+              </div>
+              <p class="muted">Upload a CSV file (<code>name, member_type, admission_number, department, course_program, biometric_uid</code>) to import learners or staff in bulk.</p>
+              <input type="file" id="csvImportInput" accept=".csv,text/csv" class="input mb-3" />
+              <button type="button" id="downloadCsvTemplateBtn" class="btn btn-outline btn-sm">Download Sample CSV Template</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. QR & BADGE CHECK-IN -->
       <section id="tab-qr" class="tab-panel">
         <div class="two-col equal">
           <div class="panel">
@@ -140,12 +243,12 @@
               <h2>QR &amp; Badge Terminal</h2>
               <button id="toggleCameraBtn" class="btn btn-sm btn-outline">Use Camera</button>
             </div>
-            <p class="muted">Scan a staff QR badge, RFID/Badge number (e.g. <code>WOT-101</code>), or Biometric ID (e.g. <code>BIO-101</code>).</p>
+            <p class="muted">Scan a learner or staff QR badge, Admission/Staff ID (e.g. <code>WOT-L001</code>, <code>WOT-T01</code>, <code>WOT-N01</code>), or Biometric ID (e.g. <code>BIO-L001</code>).</p>
             <div id="cameraBox" class="camera-box hidden">
               <video id="qrVideo" autoplay playsinline></video>
             </div>
             <form id="qrScanForm" class="inline-form">
-              <input type="text" id="qrCodeInput" class="input" placeholder="Enter or scan QR token / badge / biometric ID..." required />
+              <input type="text" id="qrCodeInput" class="input" placeholder="Enter or scan QR token / ID / biometric ID..." required />
               <button type="submit" class="btn btn-primary">Submit Punch</button>
             </form>
             <div id="qrScanResult" class="alert hidden"></div>
@@ -153,14 +256,15 @@
 
           <div class="panel">
             <div class="panel-head">
-              <h2>Staff Badges (Click to Test Scan)</h2>
+              <h2>Badges (Click to Test Scan)</h2>
+              <input type="text" id="badgeSearch" class="input-sm" placeholder="Filter badges..." />
             </div>
             <div id="employeeBadgesGrid" class="badge-grid"></div>
           </div>
         </div>
       </section>
 
-      <!-- 3. REGULARIZATIONS -->
+      <!-- 4. REGULARIZATIONS -->
       <section id="tab-regularizations" class="tab-panel">
         <div class="two-col equal">
           <div class="panel">
@@ -169,7 +273,7 @@
             </div>
             <form id="regForm" class="stack-form">
               <label>
-                Staff Member
+                Learner / Staff Member
                 <select id="regEmployee" class="input" required></select>
               </label>
               <label>
@@ -198,7 +302,7 @@
                 </label>
                 <label>
                   Requested Check-Out
-                  <input type="time" id="regCheckOut" class="input" value="17:00" required />
+                  <input type="time" id="regCheckOut" class="input" value="16:00" required />
                 </label>
               </div>
               <label>
@@ -218,12 +322,18 @@
         </div>
       </section>
 
-      <!-- 4. REPORTS & CSV -->
+      <!-- 5. REPORTS & CSV -->
       <section id="tab-reports" class="tab-panel">
         <div class="panel">
           <div class="panel-head">
             <h2>Daily &amp; Monthly Attendance Summary</h2>
             <div class="filters">
+              <select id="reportCategory" class="select-sm">
+                <option value="">All Categories</option>
+                <option value="learner">Learners</option>
+                <option value="teaching_staff">Teaching Staff</option>
+                <option value="non_teaching_staff">Non-Teaching Staff</option>
+              </select>
               <input type="date" id="reportDateFrom" class="input-sm" />
               <input type="date" id="reportDateTo" class="input-sm" />
               <button id="exportReportCsvBtn" class="btn btn-sm btn-primary">Export CSV</button>
@@ -234,42 +344,43 @@
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Staff Member</th>
+                  <th>Category</th>
+                  <th>ID</th>
+                  <th>Name</th>
                   <th>Department</th>
                   <th>Shift</th>
                   <th>First In</th>
                   <th>Last Out</th>
-                  <th>Worked Hours</th>
+                  <th>Worked</th>
                   <th>Late (Min)</th>
-                  <th>Early (Min)</th>
-                  <th>Source</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody id="reportTableBody"></tbody>
             </table>
           </div>
+          <div id="reportPagination" class="pagination-bar"></div>
         </div>
       </section>
 
-      <!-- 5. SHIFTS & GEOFENCE -->
+      <!-- 6. SHIFTS & GEOFENCE -->
       <section id="tab-config" class="tab-panel">
         <div class="two-col equal">
           <div class="panel">
             <div class="panel-head">
-              <h2>Work Shifts</h2>
+              <h2>Class &amp; Staff Shifts</h2>
             </div>
             <div id="shiftsList" class="card-list mb-3"></div>
             <form id="shiftForm" class="stack-form border-top">
-              <h3>Add Work Shift</h3>
+              <h3>Add Work / Class Shift</h3>
               <div class="grid-2">
                 <label>Shift Name <input type="text" id="shiftName" class="input" placeholder="Evening Class Shift" required /></label>
-                <label>Code <input type="text" id="shiftCode" class="input" placeholder="SHIFT-EVE" required /></label>
+                <label>Code <input type="text" id="shiftCode" class="input" placeholder="WOT-EVE" required /></label>
               </div>
               <div class="grid-3">
                 <label>Start (HH:MM) <input type="time" id="shiftStart" class="input" value="08:00" required /></label>
-                <label>End (HH:MM) <input type="time" id="shiftEnd" class="input" value="17:00" required /></label>
-                <label>Late Grace (min) <input type="number" id="shiftGrace" class="input" value="10" min="0" required /></label>
+                <label>End (HH:MM) <input type="time" id="shiftEnd" class="input" value="16:00" required /></label>
+                <label>Late Grace (min) <input type="number" id="shiftGrace" class="input" value="15" min="0" required /></label>
               </div>
               <button type="submit" class="btn btn-primary btn-sm">Save Shift</button>
             </form>
@@ -309,14 +420,14 @@
         </div>
       </section>
 
-      <!-- 6. BIOMETRIC & SERVER -->
+      <!-- 7. BIOMETRIC & SERVER -->
       <section id="tab-devices" class="tab-panel">
         <div class="two-col equal">
           <div class="panel">
             <div class="panel-head">
               <h2>Biometric Webhook Simulator</h2>
             </div>
-            <p class="muted">Test campus terminal punches locally or push directly to your Odoo 19 endpoint <code>POST /attendance_system/biometric/push</code>.</p>
+            <p class="muted">Test fingerprint/biometric terminal punches locally (e.g. <code>BIO-L001</code>, <code>BIO-T01</code>, <code>BIO-N01</code>) or push directly to your Odoo 19 endpoint <code>POST /attendance_system/biometric/push</code>.</p>
             <form id="bioPushForm" class="stack-form">
               <label>
                 Device
@@ -324,8 +435,8 @@
               </label>
               <div class="grid-2">
                 <label>
-                  Staff Biometric ID / Badge
-                  <input type="text" id="bioEmpIdent" class="input" value="BIO-101" required />
+                  Biometric ID / Badge
+                  <input type="text" id="bioEmpIdent" class="input" value="BIO-L001" required />
                 </label>
                 <label>
                   Punch Type
@@ -362,11 +473,11 @@
               <strong>Word Of Truth Centre Official Details</strong>
               <ul class="detail-list">
                 <li><strong>Institution:</strong> Word Of Truth Technical &amp; Vocational Centre</li>
+                <li><strong>Capacity Modeled:</strong> 90 Learners (80–100), 18 Teaching Staff, 4 Non-Teaching Staff</li>
                 <li><strong>Address:</strong> Maai Mahiu Town, Muthaiga Estate, Naivasha, Nakuru County, Kenya</li>
                 <li><strong>Phones:</strong> +254 705 379 234 / +254 717 527 515</li>
                 <li><strong>Email:</strong> info@wordoftruthcentre.co.ke</li>
                 <li><strong>Website:</strong> <a href="https://wordoftruthcentre.co.ke" target="_blank" rel="noopener">wordoftruthcentre.co.ke</a></li>
-                <li><strong>Accreditation:</strong> Registered &amp; certified by TVETA &amp; Ministry of Education</li>
               </ul>
             </div>
           </div>

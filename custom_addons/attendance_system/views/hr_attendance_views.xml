@@ -5,6 +5,12 @@
         <field name="model">hr.attendance</field>
         <field name="inherit_id" ref="hr_attendance.view_attendance_tree"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='employee_id']" position="after">
+                <field name="member_type" widget="badge" optional="show"
+                       decoration-info="member_type == 'learner'"
+                       decoration-success="member_type == 'teaching_staff'"
+                       decoration-warning="member_type == 'non_teaching_staff'"/>
+            </xpath>
             <xpath expr="//field[@name='check_out']" position="after">
                 <field name="shift_id" optional="show"/>
                 <field name="attendance_status" widget="badge" optional="show"
@@ -24,6 +30,12 @@
         <field name="model">hr.attendance</field>
         <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='employee_id']" position="after">
+                <field name="member_type" widget="badge" optional="show"
+                       decoration-info="member_type == 'learner'"
+                       decoration-success="member_type == 'teaching_staff'"
+                       decoration-warning="member_type == 'non_teaching_staff'"/>
+            </xpath>
             <xpath expr="//field[@name='check_out']" position="after">
                 <field name="shift_id"/>
                 <field name="attendance_status" widget="badge"
@@ -57,11 +69,16 @@
         <field name="inherit_id" ref="hr_attendance.hr_attendance_view_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//filter[@name='nocheckout']" position="after">
+                <filter string="Learners" name="filter_learners" domain="[('member_type', '=', 'learner')]"/>
+                <filter string="Teaching Staff" name="filter_teaching" domain="[('member_type', '=', 'teaching_staff')]"/>
+                <filter string="Non-Teaching Staff" name="filter_non_teaching" domain="[('member_type', '=', 'non_teaching_staff')]"/>
+                <separator/>
                 <filter string="On Time" name="on_time" domain="[('attendance_status', '=', 'on_time')]"/>
                 <filter string="Late Arrivals" name="late_arrivals" domain="[('attendance_status', 'in', ('late', 'late_and_early'))]"/>
                 <filter string="Early Departures" name="early_departures" domain="[('attendance_status', 'in', ('early_leave', 'late_and_early'))]"/>
             </xpath>
             <xpath expr="//group" position="inside">
+                <filter string="Category" name="groupby_member_type" context="{'group_by': 'member_type'}"/>
                 <filter string="Shift" name="groupby_shift" context="{'group_by': 'shift_id'}"/>
                 <filter string="Punctuality" name="groupby_status" context="{'group_by': 'attendance_status'}"/>
                 <filter string="Location" name="groupby_location" context="{'group_by': 'location_id'}"/>

@@ -6,6 +6,11 @@
         <field name="inherit_id" ref="hr_attendance.view_employee_form_inherit_hr_attendance"/>
         <field name="arch" type="xml">
             <xpath expr="//group[@name='identification_group']" position="inside">
+                <field name="member_type"/>
+                <field name="admission_number"/>
+                <field name="course_program" invisible="member_type == 'non_teaching_staff'"/>
+                <field name="intake_cohort" invisible="member_type != 'learner'"/>
+                <field name="guardian_phone" invisible="member_type != 'learner'"/>
                 <field name="attendance_shift_id"/>
                 <field name="allowed_location_ids" widget="many2many_tags"/>
                 <field name="biometric_uid"/>
@@ -17,5 +22,73 @@
                 <field name="qr_code_image" widget="image" options="{'size': [140, 140]}"/>
             </xpath>
         </field>
+    </record>
+
+    <record id="view_employee_tree_inherit_attendance_system" model="ir.ui.view">
+        <field name="name">hr.employee.list.inherit.attendance.system</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="member_type" widget="badge" optional="show"
+                       decoration-info="member_type == 'learner'"
+                       decoration-success="member_type == 'teaching_staff'"
+                       decoration-warning="member_type == 'non_teaching_staff'"/>
+                <field name="admission_number" optional="show"/>
+                <field name="course_program" optional="show"/>
+                <field name="biometric_uid" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_employee_filter_inherit_attendance_system" model="ir.ui.view">
+        <field name="name">hr.employee.search.inherit.attendance.system</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='department_id']" position="after">
+                <field name="admission_number"/>
+                <field name="course_program"/>
+                <field name="biometric_uid"/>
+            </xpath>
+            <xpath expr="//searchpanel" position="inside">
+                <field name="member_type" icon="fa-id-badge" enable_counters="1"/>
+            </xpath>
+            <xpath expr="//filter[@name='newly_hired']" position="after">
+                <separator/>
+                <filter name="filter_learners" string="Learners" domain="[('member_type', '=', 'learner')]"/>
+                <filter name="filter_teaching_staff" string="Teaching Staff" domain="[('member_type', '=', 'teaching_staff')]"/>
+                <filter name="filter_non_teaching_staff" string="Non-Teaching Staff" domain="[('member_type', '=', 'non_teaching_staff')]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="group_member_type" string="Category" context="{'group_by': 'member_type'}"/>
+                <filter name="group_course_program" string="Course / Program" context="{'group_by': 'course_program'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Dedicated Directory Actions -->
+    <record id="action_wotc_learners" model="ir.actions.act_window">
+        <field name="name">Learners (Students)</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('member_type', '=', 'learner')]</field>
+        <field name="context">{'default_member_type': 'learner'}</field>
+    </record>
+
+    <record id="action_wotc_teaching_staff" model="ir.actions.act_window">
+        <field name="name">Teaching Staff</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('member_type', '=', 'teaching_staff')]</field>
+        <field name="context">{'default_member_type': 'teaching_staff'}</field>
+    </record>
+
+    <record id="action_wotc_non_teaching_staff" model="ir.actions.act_window">
+        <field name="name">Non-Teaching Staff</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('member_type', '=', 'non_teaching_staff')]</field>
+        <field name="context">{'default_member_type': 'non_teaching_staff'}</field>
     </record>
 </odoo>

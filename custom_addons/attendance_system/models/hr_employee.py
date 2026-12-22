@@ -9,24 +9,57 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 
+MEMBER_TYPE_SELECTION = [
+    ('learner', 'Learner'),
+    ('teaching_staff', 'Teaching Staff'),
+    ('non_teaching_staff', 'Non-Teaching Staff'),
+]
+
+
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
+    member_type = fields.Selection(
+        MEMBER_TYPE_SELECTION,
+        string='Category',
+        default='teaching_staff',
+        required=True,
+        index=True,
+        help='Distinguishes Learners (Students), Teaching Staff, and Non-Teaching Staff.',
+    )
+    admission_number = fields.Char(
+        string='Admission / Staff ID',
+        copy=False,
+        index=True,
+        help='Student admission number or staff identification code.',
+    )
+    course_program = fields.Char(
+        string='Course / Program',
+        help='Course or trade enrolled in (for Learners) or subject specialization.',
+    )
+    intake_cohort = fields.Char(
+        string='Intake / Cohort',
+        help='Academic term or intake batch (e.g. Jan 2026, Sep 2026).',
+    )
+    guardian_phone = fields.Char(
+        string='Guardian / Emergency Phone',
+        help='Parent, guardian, or emergency contact phone number.',
+    )
     attendance_shift_id = fields.Many2one(
         'attendance.shift',
-        string='Work Shift',
+        string='Work / Class Shift',
         help='Shift schedule used to evaluate late arrival, early departure, and absence.',
     )
     allowed_location_ids = fields.Many2many(
         'attendance.location',
         string='Allowed Geofence Locations',
-        help='If set, employee check-in/out must match one of these locations when geofencing or IP restriction is enabled. Leave empty to allow any active company location.',
+        help='If set, check-in/out must match one of these locations when geofencing or IP restriction is enabled.',
     )
     biometric_uid = fields.Char(
         string='Biometric Device ID',
         copy=False,
         index=True,
-        help='Employee ID / User PIN configured on external biometric or RFID devices.',
+        help='User ID / PIN configured on external fingerprint, biometric, or RFID terminals.',
     )
     qr_token = fields.Char(
         string='QR Check-In Token',
@@ -38,6 +71,19 @@ class HrEmployee(models.Model):
         string='Attendance QR Badge',
         compute='_compute_qr_code_image',
     )
+
+    def _get_effective_shift(self):
+        self.ensure_one()
+        if self.attendance_shift_id:
+            return self.attendance_shift_id
+        company = self.company_id or self.env.company
+        if self.member_type == 'learner' and company.learner_shift_id:
+            return company.learner_shift_id
+        if self.member_type == 'teaching_staff' and company.teaching_shift_id:
+            return company.teaching_shift_id
+        if self.member_type == 'non_teaching_staff' and company.non_teaching_shift_id:
+            return company.non_teaching_shift_id
+        return company.default_attendance_shift_id
 
     @api.depends('qr_token')
     def _compute_qr_code_image(self):
@@ -58,7 +104,7 @@ class HrEmployee(models.Model):
             employee.qr_token = uuid.uuid4().hex
 
     def _validate_location_and_ip(self, geo_information=None):
-        """Validate employee GPS coordinates and IP against configured attendance locations."""
+        """Validate GPS coordinates and IP against configured attendance locations."""
         self.ensure_one()
         company = self.company_id or self.env.company
         enforce_geo = company.attendance_enforce_geofence
@@ -66,7 +112,6 @@ class HrEmployee(models.Model):
 
         geo_information = geo_information or {}
         mode = geo_information.get('mode', 'manual')
-        # Allow backend/biometric/regularization overrides when not coming from systray/kiosk/qr
         if mode in ('technical', 'biometric', 'regularization'):
             return False, None, True
 
@@ -89,7 +134,6 @@ class HrEmployee(models.Model):
         best_location = False
         best_distance = None
 
-        # Check IP restriction first if enforced
         ip_candidates = locations
         if enforce_ip:
             ip_enforcing = locations.filtered(lambda l: l.enforce_ip and l.allowed_ips)
@@ -97,12 +141,11 @@ class HrEmployee(models.Model):
                 matched_ip_locs = ip_enforcing.filtered(lambda l: l.check_ip_allowed(ip_address))
                 if not matched_ip_locs:
                     raise UserError(_(
-                        'Check-in/out denied: Your IP address (%(ip)s) is not in the authorized office network.',
+                        'Check-in/out denied: Your IP address (%(ip)s) is not in the authorized campus network.',
                         ip=ip_address or _('Unknown'),
                     ))
                 ip_candidates = matched_ip_locs
 
-        # Check Geofence if enforced
         if enforce_geo:
             geo_enforcing = ip_candidates.filtered(lambda l: l.enforce_geofence)
             if geo_enforcing:
@@ -125,7 +168,7 @@ class HrEmployee(models.Model):
                         within_locations.append((dist, loc))
                 if not within_locations:
                     raise UserError(_(
-                        'Check-in/out denied: You are %(dist).0f m away from the nearest authorized location (%(loc)s).',
+                        'Check-in/out denied: You are %(dist).0f m away from the nearest authorized campus location (%(loc)s).',
                         dist=min_dist or 0.0,
                         loc=nearest_name,
                     ))
@@ -139,12 +182,10 @@ class HrEmployee(models.Model):
     def _attendance_action_change(self, geo_information=None):
         self.ensure_one()
         matched_location, distance_meters, verified = self._validate_location_and_ip(geo_information)
-        # Filter out custom non-hr_attendance keys before calling super()
         clean_geo = dict(geo_information) if geo_information else {}
         sync_source = clean_geo.pop('sync_source', None)
         qr_location = clean_geo.pop('location_id', None)
         device_id = clean_geo.pop('device_id', None)
-        # Keep only keys known to hr.attendance (latitude, longitude, location, ip_address, browser, mode)
         allowed_keys = {'latitude', 'longitude', 'location', 'ip_address', 'browser', 'mode'}
         super_geo = {k: v for k, v in clean_geo.items() if k in allowed_keys} or None
 

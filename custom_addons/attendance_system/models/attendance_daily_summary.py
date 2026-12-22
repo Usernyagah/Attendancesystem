@@ -11,7 +11,10 @@ class AttendanceDailySummary(models.Model):
     _rec_name = 'employee_id'
 
     date = fields.Date(string='Date', required=True, index=True)
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, ondelete='cascade', index=True)
+    employee_id = fields.Many2one('hr.employee', string='Person', required=True, ondelete='cascade', index=True)
+    member_type = fields.Selection(related='employee_id.member_type', string='Category', store=True, readonly=True)
+    admission_number = fields.Char(related='employee_id.admission_number', string='Admission / Staff ID', store=True, readonly=True)
+    course_program = fields.Char(related='employee_id.course_program', string='Course / Program', store=True, readonly=True)
     department_id = fields.Many2one('hr.department', related='employee_id.department_id', store=True, readonly=True)
     company_id = fields.Many2one('res.company', related='employee_id.company_id', store=True, readonly=True)
     shift_id = fields.Many2one('attendance.shift', string='Shift')
@@ -86,7 +89,7 @@ class AttendanceDailySummary(models.Model):
         cur = date_from
         while cur <= date_to:
             for emp in employees:
-                shift = emp.attendance_shift_id or emp.company_id.default_attendance_shift_id
+                shift = emp._get_effective_shift()
                 day_atts = att_by_emp_date.get((emp.id, cur), self.env['hr.attendance'])
 
                 expected_hours = shift.expected_hours if (shift and shift.is_working_day(cur)) else (8.0 if cur.weekday() < 5 else 0.0)

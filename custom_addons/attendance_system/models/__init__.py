@@ -3,6 +3,7 @@ from . import attendance_location
 from . import attendance_biometric
 from . import attendance_regularization
 from . import attendance_daily_summary
+from . import attendance_member_import
 from . import hr_employee
 from . import hr_attendance
 from . import res_company

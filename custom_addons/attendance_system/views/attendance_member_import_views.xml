@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_attendance_member_import_wizard_form" model="ir.ui.view">
+        <field name="name">attendance.member.import.wizard.form</field>
+        <field name="model">attendance.member.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bulk Import Learners &amp; Staff (CSV)">
+                <group>
+                    <field name="default_member_type"/>
+                    <field name="csv_file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="update_existing"/>
+                </group>
+                <div class="alert alert-info" role="status">
+                    <div>
+                        <strong>Supported CSV columns:</strong>
+                        <code>name, member_type, admission_number, department, course_program, intake_cohort, biometric_uid, barcode, phone, guardian_phone, email</code>
+                    </div>
+                    <div class="mt-2">
+                        <a href="/attendance_system/import/template" target="_blank" class="fw-bold">
+                            <i class="fa fa-download me-1"/>Download Sample CSV Template
+                        </a>
+                    </div>
+                </div>
+                <footer>
+                    <button name="action_import_roster" string="Import Roster" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_attendance_member_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Roster (CSV)</field>
+        <field name="res_model">attendance.member.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

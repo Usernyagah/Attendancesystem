@@ -8,6 +8,18 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.default_attendance_shift_id',
         readonly=False,
     )
+    learner_shift_id = fields.Many2one(
+        related='company_id.learner_shift_id',
+        readonly=False,
+    )
+    teaching_shift_id = fields.Many2one(
+        related='company_id.teaching_shift_id',
+        readonly=False,
+    )
+    non_teaching_shift_id = fields.Many2one(
+        related='company_id.non_teaching_shift_id',
+        readonly=False,
+    )
     attendance_enforce_geofence = fields.Boolean(
         related='company_id.attendance_enforce_geofence',
         readonly=False,

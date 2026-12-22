@@ -125,7 +125,7 @@ class AttendanceBiometricLog(models.Model):
         ident = (self.employee_identifier or '').strip()
         if not ident:
             return self.env['hr.employee']
-        domain = ['|', '|', ('biometric_uid', '=', ident), ('barcode', '=', ident), ('qr_token', '=', ident)]
+        domain = ['|', '|', '|', ('biometric_uid', '=', ident), ('barcode', '=', ident), ('qr_token', '=', ident), ('admission_number', '=', ident)]
         if self.device_id and self.device_id.company_id:
             domain = ['&', ('company_id', '=', self.device_id.company_id.id)] + domain
         return self.env['hr.employee'].sudo().search(domain, limit=1)

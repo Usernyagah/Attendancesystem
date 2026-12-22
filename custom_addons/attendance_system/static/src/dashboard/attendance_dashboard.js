@@ -3,6 +3,8 @@ import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
 
+const PAGE_SIZE = 25;
+
 export class AttendanceDashboard extends Component {
     static template = "attendance_system.Dashboard";
     static props = ["*"];
@@ -17,7 +19,10 @@ export class AttendanceDashboard extends Component {
             punching: false,
             date: today,
             departmentId: "",
+            memberType: "",
             statusFilter: "",
+            search: "",
+            page: 1,
             data: {},
         });
 
@@ -32,8 +37,10 @@ export class AttendanceDashboard extends Component {
             const data = await rpc("/attendance_system/dashboard/data", {
                 date_str: this.state.date,
                 department_id: this.state.departmentId || false,
+                member_type: this.state.memberType || false,
             });
             this.state.data = data;
+            this.state.page = 1;
         } finally {
             this.state.loading = false;
         }
@@ -41,10 +48,40 @@ export class AttendanceDashboard extends Component {
 
     get filteredRows() {
         const rows = this.state.data.rows || [];
-        if (!this.state.statusFilter) {
-            return rows;
+        const q = (this.state.search || "").trim().toLowerCase();
+        return rows.filter((r) => {
+            if (this.state.statusFilter && r.status !== this.state.statusFilter) {
+                return false;
+            }
+            if (q) {
+                const hay = `${r.employee_name} ${r.admission_number} ${r.course_program} ${r.department}`.toLowerCase();
+                if (!hay.includes(q)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    get totalPages() {
+        return Math.max(1, Math.ceil(this.filteredRows.length / PAGE_SIZE));
+    }
+
+    get pagedRows() {
+        const start = (this.state.page - 1) * PAGE_SIZE;
+        return this.filteredRows.slice(start, start + PAGE_SIZE);
+    }
+
+    prevPage() {
+        if (this.state.page > 1) {
+            this.state.page -= 1;
         }
-        return rows.filter((r) => r.status === this.state.statusFilter);
+    }
+
+    nextPage() {
+        if (this.state.page < this.totalPages) {
+            this.state.page += 1;
+        }
     }
 
     formatHours(val) {
@@ -80,6 +117,16 @@ export class AttendanceDashboard extends Component {
         return classes[status] || "bg-light text-dark";
     }
 
+    async onMemberTypeChange(memberType) {
+        this.state.memberType = memberType;
+        await this.loadData();
+    }
+
+    onSearchInput(ev) {
+        this.state.search = ev.target.value;
+        this.state.page = 1;
+    }
+
     async onDateChange(ev) {
         this.state.date = ev.target.value;
         await this.loadData();
@@ -92,6 +139,7 @@ export class AttendanceDashboard extends Component {
 
     onStatusFilterChange(ev) {
         this.state.statusFilter = ev.target.value;
+        this.state.page = 1;
     }
 
     _getBrowserCoords() {
@@ -165,12 +213,17 @@ export class AttendanceDashboard extends Component {
         });
     }
 
+    openImportRoster() {
+        this.actionService.doAction("attendance_system.action_attendance_member_import_wizard");
+    }
+
     openAllRegularizations() {
         this.actionService.doAction("attendance_system.action_attendance_regularization");
     }
 
     exportCsv() {
-        window.location.href = `/attendance_system/export/summary?date_from=${this.state.date}&date_to=${this.state.date}`;
+        const mParam = this.state.memberType ? `&member_type=${encodeURIComponent(this.state.memberType)}` : "";
+        window.location.href = `/attendance_system/export/summary?date_from=${this.state.date}&date_to=${this.state.date}${mParam}`;
     }
 }
 

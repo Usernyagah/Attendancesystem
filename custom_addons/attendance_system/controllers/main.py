@@ -33,7 +33,7 @@ class HrAttendanceExtended(BaseHrAttendance):
 class AttendanceSystemController(http.Controller):
 
     @http.route('/attendance_system/dashboard/data', type='jsonrpc', auth='user')
-    def dashboard_data(self, date_str=None, department_id=False):
+    def dashboard_data(self, date_str=None, department_id=False, member_type=False):
         env = request.env
         today = fields.Date.context_today(env.user)
         target_date = fields.Date.from_string(date_str) if date_str else today
@@ -48,32 +48,69 @@ class AttendanceSystemController(http.Controller):
 
         is_officer = env.user.has_group('hr_attendance.group_hr_attendance_officer')
         is_admin = env.user.has_group('hr_attendance.group_hr_attendance_user')
-        emp_domain = [('active', '=', True), ('company_id', '=', company.id)]
+        base_emp_domain = [('active', '=', True), ('company_id', '=', company.id)]
         if department_id:
-            emp_domain.append(('department_id', '=', int(department_id)))
+            base_emp_domain.append(('department_id', '=', int(department_id)))
         if not is_admin:
             if is_officer:
-                emp_domain = ['&'] + emp_domain + ['|', ('attendance_manager_id', '=', env.user.id), ('user_id', '=', env.user.id)]
+                base_emp_domain = ['&'] + base_emp_domain + ['|', ('attendance_manager_id', '=', env.user.id), ('user_id', '=', env.user.id)]
             else:
-                emp_domain.append(('user_id', '=', env.user.id))
+                base_emp_domain.append(('user_id', '=', env.user.id))
 
-        employees = env['hr.employee'].sudo().search(emp_domain)
-        summary_domain = [
+        all_employees = env['hr.employee'].sudo().search(base_emp_domain)
+        all_summaries = env['attendance.daily.summary'].sudo().search([
             ('date', '=', target_date),
-            ('employee_id', 'in', employees.ids),
-        ]
-        summaries = env['attendance.daily.summary'].sudo().search(summary_domain, order='status asc, employee_id asc')
+            ('employee_id', 'in', all_employees.ids),
+        ], order='status asc, employee_id asc')
+
+        def _empty_group_stats():
+            return {'total': 0, 'checked_in': 0, 'on_time': 0, 'late': 0, 'early_leave': 0, 'absent': 0}
+
+        group_breakdown = {
+            'learner': _empty_group_stats(),
+            'teaching_staff': _empty_group_stats(),
+            'non_teaching_staff': _empty_group_stats(),
+        }
+        for emp in all_employees:
+            key = emp.member_type or 'teaching_staff'
+            if key in group_breakdown:
+                group_breakdown[key]['total'] += 1
+                if emp.attendance_state == 'checked_in':
+                    group_breakdown[key]['checked_in'] += 1
 
         counts = {
-            'total_employees': len(employees),
-            'checked_in_now': len(employees.filtered(lambda e: e.attendance_state == 'checked_in')),
+            'total_employees': 0,
+            'checked_in_now': 0,
             'on_time': 0,
             'late': 0,
             'early_leave': 0,
             'absent': 0,
         }
+        filtered_employees = all_employees.filtered(lambda e: not member_type or e.member_type == member_type)
+        counts['total_employees'] = len(filtered_employees)
+        counts['checked_in_now'] = len(filtered_employees.filtered(lambda e: e.attendance_state == 'checked_in'))
+
+        member_labels = {
+            'learner': 'Learner',
+            'teaching_staff': 'Teaching Staff',
+            'non_teaching_staff': 'Non-Teaching Staff',
+        }
         rows = []
-        for s in summaries:
+        for s in all_summaries:
+            mtype = s.member_type or s.employee_id.member_type or 'teaching_staff'
+            if mtype in group_breakdown:
+                if s.status in ('on_time', 'checked_in'):
+                    group_breakdown[mtype]['on_time'] += 1
+                elif s.status == 'late':
+                    group_breakdown[mtype]['late'] += 1
+                elif s.status in ('early_leave', 'late_and_early'):
+                    group_breakdown[mtype]['early_leave'] += 1
+                elif s.status == 'absent':
+                    group_breakdown[mtype]['absent'] += 1
+
+            if member_type and mtype != member_type:
+                continue
+
             if s.status in ('on_time', 'checked_in'):
                 counts['on_time'] += 1
             elif s.status == 'late':
@@ -87,6 +124,10 @@ class AttendanceSystemController(http.Controller):
                 'id': s.id,
                 'employee_id': s.employee_id.id,
                 'employee_name': s.employee_id.name,
+                'member_type': mtype,
+                'member_type_label': member_labels.get(mtype, mtype),
+                'admission_number': s.admission_number or s.employee_id.admission_number or '-',
+                'course_program': s.course_program or s.employee_id.course_program or '-',
                 'department': s.department_id.name or '-',
                 'shift': s.shift_id.name or '-',
                 'status': s.status,
@@ -122,12 +163,13 @@ class AttendanceSystemController(http.Controller):
         )
 
         my_emp = env.user.employee_id
+        my_shift = my_emp._get_effective_shift() if my_emp else company.default_attendance_shift_id
         my_state = {
             'has_employee': bool(my_emp),
             'employee_name': my_emp.name if my_emp else env.user.name,
             'attendance_state': my_emp.attendance_state if my_emp else 'checked_out',
             'hours_today': round(my_emp.hours_today, 2) if my_emp else 0.0,
-            'shift_name': my_emp.attendance_shift_id.name if (my_emp and my_emp.attendance_shift_id) else (company.default_attendance_shift_id.name if company.default_attendance_shift_id else 'Standard'),
+            'shift_name': my_shift.name if my_shift else 'Standard',
             'qr_token': my_emp.qr_token if my_emp else False,
             'employee_id': my_emp.id if my_emp else False,
         }
@@ -145,6 +187,7 @@ class AttendanceSystemController(http.Controller):
             'enforce_geofence': company.attendance_enforce_geofence,
             'enforce_ip': company.attendance_enforce_ip,
             'counts': counts,
+            'group_breakdown': group_breakdown,
             'rows': rows,
             'pending_regularizations': reg_rows,
             'pending_reg_count': len(reg_rows),
@@ -193,10 +236,11 @@ class AttendanceSystemController(http.Controller):
             token = token[len('ODOO-ATT:'):].strip()
 
         employee = request.env['hr.employee'].sudo().search([
-            '|', '|',
+            '|', '|', '|',
             ('qr_token', '=', token),
             ('barcode', '=', token),
             ('biometric_uid', '=', token),
+            ('admission_number', '=', token),
         ], limit=1)
         if not employee:
             return {'status': 'error', 'message': _('No employee found for code "%s".', code)}
@@ -290,30 +334,34 @@ class AttendanceSystemController(http.Controller):
         return request.make_json_response({'status': 'ok', 'processed': len(results), 'results': results})
 
     @http.route('/attendance_system/export/summary', type='http', auth='user')
-    def export_summary_csv(self, date_from=None, date_to=None):
+    def export_summary_csv(self, date_from=None, date_to=None, member_type=None):
         if not request.env.user.has_group('hr_attendance.group_hr_attendance_officer'):
             return request.not_found()
         today = fields.Date.context_today(request.env.user)
         d_from = fields.Date.from_string(date_from) if date_from else today.replace(day=1)
         d_to = fields.Date.from_string(date_to) if date_to else today
 
-        summaries = request.env['attendance.daily.summary'].search([
-            ('date', '>=', d_from),
-            ('date', '<=', d_to),
-        ], order='date desc, employee_id asc')
+        domain = [('date', '>=', d_from), ('date', '<=', d_to)]
+        if member_type:
+            domain.append(('member_type', '=', member_type))
+
+        summaries = request.env['attendance.daily.summary'].search(domain, order='date desc, employee_id asc')
 
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow([
-            'Date', 'Employee', 'Department', 'Shift', 'Status',
+            'Date', 'Category', 'ID / Admission No', 'Name', 'Department', 'Course / Program', 'Shift', 'Status',
             'First Check-In', 'Last Check-Out', 'Worked Hours',
             'Expected Hours', 'Overtime Hours', 'Late (Min)', 'Early Leave (Min)', 'Punches',
         ])
         for s in summaries:
             writer.writerow([
                 s.date,
+                s.member_type or '',
+                s.admission_number or '',
                 s.employee_id.name,
                 s.department_id.name or '',
+                s.course_program or '',
                 s.shift_id.name or '',
                 s.status,
                 s.first_check_in or '',
@@ -329,5 +377,19 @@ class AttendanceSystemController(http.Controller):
         headers = [
             ('Content-Type', 'text/csv; charset=utf-8'),
             ('Content-Disposition', f'attachment; filename="attendance_summary_{d_from}_{d_to}.csv"'),
+        ]
+        return request.make_response(output.getvalue().encode('utf-8'), headers=headers)
+
+    @http.route('/attendance_system/import/template', type='http', auth='user')
+    def download_import_template(self):
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(['name', 'member_type', 'admission_number', 'department', 'course_program', 'intake_cohort', 'biometric_uid', 'barcode', 'phone', 'guardian_phone', 'email'])
+        writer.writerow(['Jane Wambui', 'learner', 'WOT-L001', 'ICT & Computing', 'Diploma in ICT', 'Jan 2026', 'BIO-L001', 'WOT-L001', '+254700000001', '+254711000001', ''])
+        writer.writerow(['Pastor Samuel Kariuki', 'teaching_staff', 'WOT-T001', 'Theology & Ministry', 'Biblical Studies', '', 'BIO-T001', 'WOT-T001', '+254700000101', '', 'samuel@wordoftruthcentre.co.ke'])
+        writer.writerow(['Mary Njeri', 'non_teaching_staff', 'WOT-N001', 'Administration & Support', 'Registrar Office', '', 'BIO-N001', 'WOT-N001', '+254700000201', '', 'mary@wordoftruthcentre.co.ke'])
+        headers = [
+            ('Content-Type', 'text/csv; charset=utf-8'),
+            ('Content-Disposition', 'attachment; filename="wotc_roster_template.csv"'),
         ]
         return request.make_response(output.getvalue().encode('utf-8'), headers=headers)

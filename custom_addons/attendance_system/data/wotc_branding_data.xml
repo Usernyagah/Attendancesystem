@@ -1,21 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="0">
-        <!-- Word Of Truth Technical & Vocational Centre Official Details & Logo -->
-        <record id="base.main_company" model="res.company">
-            <field name="name">Word Of Truth Technical &amp; Vocational Centre</field>
-            <field name="street">Maai Mahiu Town, Muthaiga Estate</field>
-            <field name="city">Maai Mahiu, Naivasha</field>
-            <field name="email">info@wordoftruthcentre.co.ke</field>
-            <field name="phone">+254 705 379 234</field>
-            <field name="website">https://wordoftruthcentre.co.ke</field>
-            <field name="logo" type="base64" file="attendance_system/static/src/img/wotc-emblem.png"/>
-            <field name="attendance_system_brand_name">Word of Truth Attendance System</field>
-            <field name="attendance_from_systray" eval="True"/>
-            <field name="attendance_device_tracking" eval="True"/>
-            <field name="absence_management" eval="True"/>
-            <field name="attendance_focus_mode" eval="True"/>
+        <!-- Group-Specific Shifts for Word Of Truth Technical & Vocational Centre -->
+        <record id="shift_learner" model="attendance.shift">
+            <field name="name">Learner Class Shift (08:00 - 16:00)</field>
+            <field name="code">WOT-LRN</field>
+            <field name="sequence">10</field>
+            <field name="start_hour">8.0</field>
+            <field name="end_hour">16.0</field>
+            <field name="grace_late_minutes">15</field>
+            <field name="grace_early_minutes">10</field>
+            <field name="lunch_hours">1.0</field>
         </record>
+
+        <record id="shift_teaching_staff" model="attendance.shift">
+            <field name="name">Teaching Staff Shift (07:30 - 17:00)</field>
+            <field name="code">WOT-TCH</field>
+            <field name="sequence">20</field>
+            <field name="start_hour">7.5</field>
+            <field name="end_hour">17.0</field>
+            <field name="grace_late_minutes">10</field>
+            <field name="grace_early_minutes">10</field>
+            <field name="lunch_hours">1.0</field>
+        </record>
+
+        <record id="shift_non_teaching_staff" model="attendance.shift">
+            <field name="name">Non-Teaching Staff Shift (08:00 - 17:00)</field>
+            <field name="code">WOT-NTS</field>
+            <field name="sequence">30</field>
+            <field name="start_hour">8.0</field>
+            <field name="end_hour">17.0</field>
+            <field name="grace_late_minutes">10</field>
+            <field name="grace_early_minutes">10</field>
+            <field name="lunch_hours">1.0</field>
+        </record>
+
+        <!-- Apply Word Of Truth Branding & Group Shifts to Main Company (even if base.main_company is noupdate=1) -->
+        <function model="res.company" name="_apply_wotc_branding"/>
 
         <!-- Update seeded HQ location to Maai Mahiu Campus -->
         <record id="default_location_hq" model="attendance.location">

@@ -54,6 +54,25 @@
         background: #ffffff;
     }
 
+    .o_att_group_card {
+        border: 1px solid #eadcf0;
+        border-radius: 12px;
+        background: #ffffff;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            border-color: #922791;
+            box-shadow: 0 6px 16px rgba(92, 5, 91, 0.10);
+        }
+
+        &.is-active {
+            border: 2px solid #922791;
+            background: #fdf7ff;
+            box-shadow: 0 6px 16px rgba(92, 5, 91, 0.14);
+        }
+    }
+
     .o_att_status_pill {
         font-size: 0.75rem;
         font-weight: 600;

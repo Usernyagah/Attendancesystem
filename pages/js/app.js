@@ -1,10 +1,145 @@
 (() => {
-  const STORAGE_KEY = "wotc_attendance_gh_pages_v1";
+  const STORAGE_KEY = "wotc_attendance_gh_pages_v2";
+  const PAGE_SIZE = 25;
 
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
+  const FIRST_NAMES = [
+    "Faith", "John", "Mary", "Peter", "Grace", "Daniel", "Ruth", "Samuel",
+    "Esther", "David", "Mercy", "Joseph", "Joy", "Brian", "Lydia", "Paul",
+    "Sarah", "Stephen", "Sharon", "Timothy", "Beatrice", "Caleb", "Naomi", "Kevin",
+    "Miriam", "Victor", "Abigail", "Isaac", "Dorcas", "Kelvin",
+  ];
+  const LAST_NAMES = [
+    "Mwangi", "Wanjiku", "Otieno", "Kariuki", "Muthoni", "Kamau", "Achieng", "Njoroge",
+    "Kiprop", "Chebet", "Ochieng", "Wambui", "Kibet", "Mutua", "Nyambura", "Kimani",
+    "Kiptoo", "Njeri", "Wafula", "Barasa",
+  ];
+  const LEARNER_PROGRAMS = [
+    { dept: "Theology & Ministry", course: "Diploma in Biblical Studies" },
+    { dept: "ICT & Computing", course: "Certificate in ICT" },
+    { dept: "Hospitality & Catering", course: "Food & Beverage Production" },
+    { dept: "Fashion & Design", course: "Tailoring & Dressmaking" },
+    { dept: "Beauty & Hairdressing", course: "Hairdressing & Cosmetology" },
+    { dept: "Building & Construction", course: "Electrical Installation" },
+  ];
+
+  function buildSeedRoster(today) {
+    const employees = [];
+    const attendances = [];
+    let nextEmpId = 1;
+    let nextAttId = 1;
+
+    // 4 Non-Teaching Staff
+    const nonTeaching = [
+      { name: "Dennis Nyagah", dept: "Administration & Support", role: "System Administrator" },
+      { name: "Mary Njeri", dept: "Administration & Support", role: "Academic Registrar" },
+      { name: "James Kamau", dept: "Administration & Support", role: "Accounts & Bursar" },
+      { name: "Hannah Wambui", dept: "Administration & Support", role: "Reception & Grounds" },
+    ];
+    nonTeaching.forEach((nt, idx) => {
+      const id = nextEmpId++;
+      const num = String(idx + 1).padStart(2, "0");
+      employees.push({
+        id,
+        name: nt.name,
+        memberType: "non_teaching_staff",
+        admissionNo: `WOT-N${num}`,
+        department: nt.dept,
+        courseProgram: nt.role,
+        shiftId: 3,
+        badge: `WOT-N${num}`,
+        bioUid: `BIO-N${num}`,
+        qrToken: `WOT-QR-N${num}`,
+        role: nt.role,
+      });
+      if (idx > 0) {
+        attendances.push({
+          id: nextAttId++,
+          employeeId: id,
+          date: today,
+          checkIn: idx === 1 ? "07:55" : "08:04",
+          checkOut: "",
+          source: "biometric",
+          locationId: 1,
+        });
+      }
+    });
+
+    // 18 Teaching Staff
+    for (let i = 0; i < 18; i++) {
+      const id = nextEmpId++;
+      const num = String(i + 1).padStart(2, "0");
+      const prog = LEARNER_PROGRAMS[i % LEARNER_PROGRAMS.length];
+      const name = `Tutor ${FIRST_NAMES[(i + 5) % FIRST_NAMES.length]} ${LAST_NAMES[(i * 3) % LAST_NAMES.length]}`;
+      employees.push({
+        id,
+        name,
+        memberType: "teaching_staff",
+        admissionNo: `WOT-T${num}`,
+        department: prog.dept,
+        courseProgram: prog.course,
+        shiftId: 2,
+        badge: `WOT-T${num}`,
+        bioUid: `BIO-T${num}`,
+        qrToken: `WOT-QR-T${num}`,
+        role: "Instructor",
+      });
+      if (i < 16) {
+        const checkIn = i % 5 === 0 ? "07:48" : i % 4 === 0 ? "07:26" : "07:32";
+        attendances.push({
+          id: nextAttId++,
+          employeeId: id,
+          date: today,
+          checkIn,
+          checkOut: "",
+          source: i % 2 === 0 ? "biometric" : "qr_code",
+          locationId: 1,
+        });
+      }
+    }
+
+    // 90 Learners (80-100 range)
+    for (let i = 0; i < 90; i++) {
+      const id = nextEmpId++;
+      const num = String(i + 1).padStart(3, "0");
+      const prog = LEARNER_PROGRAMS[i % LEARNER_PROGRAMS.length];
+      const name = `${FIRST_NAMES[i % FIRST_NAMES.length]} ${LAST_NAMES[(i * 7 + 3) % LAST_NAMES.length]}`;
+      employees.push({
+        id,
+        name,
+        memberType: "learner",
+        admissionNo: `WOT-L${num}`,
+        department: prog.dept,
+        courseProgram: prog.course,
+        shiftId: 1,
+        badge: `WOT-L${num}`,
+        bioUid: `BIO-L${num}`,
+        qrToken: `WOT-QR-L${num}`,
+        role: "Learner",
+      });
+      if (i < 82) {
+        let checkIn = "07:54";
+        if (i % 7 === 0) checkIn = "08:26";
+        else if (i % 3 === 0) checkIn = "08:08";
+        attendances.push({
+          id: nextAttId++,
+          employeeId: id,
+          date: today,
+          checkIn,
+          checkOut: "",
+          source: i % 3 === 0 ? "qr_code" : "biometric",
+          locationId: 1,
+        });
+      }
+    }
+
+    return { employees, attendances };
+  }
+
   function defaultState() {
     const today = todayStr();
+    const { employees, attendances } = buildSeedRoster(today);
     return {
       activeEmployeeId: 1,
       serverUrl: "",
@@ -15,8 +150,24 @@
       shifts: [
         {
           id: 1,
-          name: "Standard Campus Shift (08:00 - 17:00)",
-          code: "WOT-DAY",
+          name: "Learner Class Shift (08:00 - 16:00)",
+          code: "WOT-LRN",
+          startTime: "08:00",
+          endTime: "16:00",
+          graceMinutes: 15,
+        },
+        {
+          id: 2,
+          name: "Teaching Staff Shift (07:30 - 17:00)",
+          code: "WOT-TCH",
+          startTime: "07:30",
+          endTime: "17:00",
+          graceMinutes: 10,
+        },
+        {
+          id: 3,
+          name: "Non-Teaching Staff Shift (08:00 - 17:00)",
+          code: "WOT-NTS",
           startTime: "08:00",
           endTime: "17:00",
           graceMinutes: 10,
@@ -32,27 +183,19 @@
           radiusMeters: 250,
         },
       ],
-      employees: [
-        { id: 1, name: "Dennis Nyagah", department: "Administration", shiftId: 1, badge: "WOT-101", bioUid: "BIO-101", qrToken: "WOT-QR-101", role: "Administrator" },
-        { id: 2, name: "Grace Muthoni", department: "Theology & Ministry", shiftId: 1, badge: "WOT-102", bioUid: "BIO-102", qrToken: "WOT-QR-102", role: "Instructor" },
-        { id: 3, name: "Brian Otieno", department: "ICT & Computing", shiftId: 1, badge: "WOT-103", bioUid: "BIO-103", qrToken: "WOT-QR-103", role: "Instructor" },
-        { id: 4, name: "Alice Wanjiku", department: "Hospitality & Catering", shiftId: 1, badge: "WOT-104", bioUid: "BIO-104", qrToken: "WOT-QR-104", role: "Staff" },
-      ],
-      attendances: [
-        { id: 1, employeeId: 2, date: today, checkIn: "07:56", checkOut: "", source: "qr_code", locationId: 1 },
-        { id: 2, employeeId: 3, date: today, checkIn: "08:24", checkOut: "", source: "biometric", locationId: 1 },
-      ],
+      employees,
+      attendances,
       regularizations: [
         {
           id: 1,
           ref: "REG/2026/0001",
-          employeeId: 4,
+          employeeId: employees.find((e) => e.memberType === "learner").id,
           type: "missed_checkin",
           date: today,
-          checkIn: "08:05",
-          checkOut: "17:00",
+          checkIn: "08:02",
+          checkOut: "16:00",
           locationId: 1,
-          reason: "Badge left at Maai Mahiu reception desk.",
+          reason: "Learner ID card left at Maai Mahiu gate desk.",
           status: "submitted",
         },
       ],
@@ -60,7 +203,7 @@
         { id: 1, name: "Maai Mahiu Main Gate Terminal", code: "ZK-WOT-01", token: "demo-device-token" },
       ],
       bioLogs: [
-        { id: 1, deviceName: "Maai Mahiu Main Gate Terminal", identifier: "BIO-103", punchTime: `${today} 08:24`, punchType: "in", status: "processed" },
+        { id: 1, deviceName: "Maai Mahiu Main Gate Terminal", identifier: "BIO-L001", punchTime: `${today} 07:54`, punchType: "in", status: "processed" },
       ],
     };
   }
@@ -68,6 +211,11 @@
   let state = loadState();
   let cameraStream = null;
   let scanTimer = null;
+  let dashCategory = "";
+  let dashPage = 1;
+  let dirCategory = "";
+  let dirPage = 1;
+  let reportPage = 1;
 
   function loadState() {
     try {
@@ -128,6 +276,20 @@
         { timeout: 4500 }
       );
     });
+  }
+
+  function getShiftForMember(emp) {
+    return state.shifts.find((s) => s.id === emp.shiftId)
+      || (emp.memberType === "learner" ? state.shifts[0] : emp.memberType === "teaching_staff" ? state.shifts[1] : state.shifts[2])
+      || state.shifts[0];
+  }
+
+  function categoryLabel(mtype) {
+    return {
+      learner: "Learner",
+      teaching_staff: "Teaching Staff",
+      non_teaching_staff: "Non-Teaching Staff",
+    }[mtype] || mtype;
   }
 
   function evaluateRecord(att, shift) {
@@ -202,6 +364,23 @@
     return `<div class="qr-box" aria-label="QR Code">${cells}</div>`;
   }
 
+  function renderPagination(containerId, totalCount, page, onPageFnName) {
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+    const el = document.getElementById(containerId);
+    if (totalPages <= 1) {
+      el.innerHTML = `<span>Showing ${totalCount} record(s)</span>`;
+      return;
+    }
+    const shown = Math.min(PAGE_SIZE, totalCount - (page - 1) * PAGE_SIZE);
+    el.innerHTML = `
+      <span>Showing ${shown} of ${totalCount} records (Page ${page} of ${totalPages})</span>
+      <div class="inline-form">
+        <button class="btn btn-sm btn-outline" data-page-target="${onPageFnName}" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>Prev</button>
+        <button class="btn btn-sm btn-outline" data-page-target="${onPageFnName}" data-page="${page + 1}" ${page >= totalPages ? "disabled" : ""}>Next</button>
+      </div>
+    `;
+  }
+
   async function punchEmployee(emp, source, forcedType = "auto") {
     const today = todayStr();
     let matchedLocationId = state.locations[0]?.id || null;
@@ -249,14 +428,15 @@
     }
   }
 
-  function buildSummaryRows(dateFrom, dateTo) {
+  function buildSummaryRows(dateFrom, dateTo, memberTypeFilter = "") {
     const rows = [];
     const cur = new Date(`${dateFrom}T00:00:00`);
     const end = new Date(`${dateTo}T00:00:00`);
     while (cur <= end) {
       const dStr = cur.toISOString().slice(0, 10);
       for (const emp of state.employees) {
-        const shift = state.shifts.find((s) => s.id === emp.shiftId) || state.shifts[0];
+        if (memberTypeFilter && emp.memberType !== memberTypeFilter) continue;
+        const shift = getShiftForMember(emp);
         const dayAtts = state.attendances.filter((a) => a.employeeId === emp.id && a.date === dStr);
         const first = dayAtts[0] || null;
         const last = dayAtts[dayAtts.length - 1] || null;
@@ -265,7 +445,11 @@
           date: dStr,
           employeeId: emp.id,
           employeeName: emp.name,
+          memberType: emp.memberType,
+          memberTypeLabel: categoryLabel(emp.memberType),
+          admissionNo: emp.admissionNo || emp.badge,
           department: emp.department,
+          courseProgram: emp.courseProgram || emp.role || "",
           shiftName: shift?.name || "Standard",
           checkIn: first?.checkIn || "-",
           checkOut: last?.checkOut || "-",
@@ -281,15 +465,18 @@
     return rows;
   }
 
-  function exportCsv(dateFrom, dateTo) {
-    const rows = buildSummaryRows(dateFrom, dateTo);
-    const header = ["Date", "Employee", "Department", "Shift", "Check-In", "Check-Out", "Worked Hours", "Late (Min)", "Early (Min)", "Source", "Status"];
+  function exportCsv(dateFrom, dateTo, memberType = "") {
+    const rows = buildSummaryRows(dateFrom, dateTo, memberType);
+    const header = ["Date", "Category", "ID", "Name", "Department", "Course / Role", "Shift", "Check-In", "Check-Out", "Worked Hours", "Late (Min)", "Early (Min)", "Source", "Status"];
     const lines = [
       header.join(","),
       ...rows.map((r) => [
         r.date,
+        `"${r.memberTypeLabel}"`,
+        `"${r.admissionNo}"`,
         `"${r.employeeName}"`,
         `"${r.department}"`,
+        `"${r.courseProgram}"`,
         `"${r.shiftName}"`,
         r.checkIn,
         r.checkOut,
@@ -304,7 +491,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `attendance_summary_${dateFrom}_${dateTo}.csv`;
+    a.download = `wotc_attendance_${dateFrom}_${dateTo}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast("CSV report exported.");
@@ -315,27 +502,30 @@
     const activeEmp = state.employees.find((e) => e.id === Number(state.activeEmployeeId)) || state.employees[0];
     state.activeEmployeeId = activeEmp.id;
 
-    // Topbar employee selector
+    // Topbar selector (show first 30 + active to keep dropdown snappy, or all grouped)
     const empSelect = document.getElementById("activeEmployeeSelect");
     empSelect.innerHTML = state.employees.map((e) =>
-      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${e.role})</option>`
+      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${categoryLabel(e.memberType)})</option>`
     ).join("");
 
-    // Mode banner
+    const learnersCount = state.employees.filter((e) => e.memberType === "learner").length;
+    const teachingCount = state.employees.filter((e) => e.memberType === "teaching_staff").length;
+    const nonTeachingCount = state.employees.filter((e) => e.memberType === "non_teaching_staff").length;
+
     document.getElementById("modeBadge").textContent = state.serverUrl ? "Server Linked" : "Browser Demo Mode";
     document.getElementById("modeText").innerHTML = state.serverUrl
-      ? `Linked to Word Of Truth Odoo server <code>${state.serverUrl}</code> for biometric pushes.`
-      : `Word Of Truth Technical &amp; Vocational Centre · Motto: <em>Equipping Professional Equippers</em>. Connect your Odoo 19 server under <strong>Biometric &amp; Server</strong>.`;
+      ? `Linked to Word Of Truth Odoo server <code>${state.serverUrl}</code> · Roster: ${learnersCount} Learners, ${teachingCount} Teaching, ${nonTeachingCount} Non-Teaching.`
+      : `Word Of Truth Technical &amp; Vocational Centre · Roster: <strong>${learnersCount} Learners</strong>, <strong>${teachingCount} Teaching Staff</strong>, <strong>${nonTeachingCount} Non-Teaching Staff</strong>.`;
 
     // Hero
     const filterDateEl = document.getElementById("filterDate");
     if (!filterDateEl.value) filterDateEl.value = today;
     const selectedDate = filterDateEl.value;
 
-    const activeShift = state.shifts.find((s) => s.id === activeEmp.shiftId) || state.shifts[0];
+    const activeShift = getShiftForMember(activeEmp);
     const openAtt = state.attendances.find((a) => a.employeeId === activeEmp.id && a.date === today && !a.checkOut);
     document.getElementById("heroTitle").textContent = `Welcome, ${activeEmp.name}`;
-    document.getElementById("heroSubtitle").textContent = `Department: ${activeEmp.department} · Shift: ${activeShift?.name || "Standard"} · Status: ${openAtt ? `Checked in at ${openAtt.checkIn}` : "Checked out"}`;
+    document.getElementById("heroSubtitle").textContent = `${categoryLabel(activeEmp.memberType)} (${activeEmp.admissionNo}) · ${activeEmp.department} · Shift: ${activeShift?.name || "Standard"} · Status: ${openAtt ? `Checked in at ${openAtt.checkIn}` : "Checked out"}`;
 
     const punchBtn = document.getElementById("quickPunchBtn");
     punchBtn.textContent = openAtt ? "Check Out" : "Check In";
@@ -351,37 +541,103 @@
     filterDeptEl.innerHTML = `<option value="">All Departments</option>` + deptSet.map((d) => `<option value="${d}" ${prevDept === d ? "selected" : ""}>${d}</option>`).join("");
 
     // Summary rows for selectedDate
-    const dayRows = buildSummaryRows(selectedDate, selectedDate);
+    const allDayRows = buildSummaryRows(selectedDate, selectedDate, "");
+    const groups = [
+      { key: "learner", label: "Learners (Students)", color: "#5C055B" },
+      { key: "teaching_staff", label: "Teaching Staff", color: "#15803d" },
+      { key: "non_teaching_staff", label: "Non-Teaching Staff", color: "#922791" },
+    ];
+    document.getElementById("groupBreakdownGrid").innerHTML = groups.map((g) => {
+      const subset = allDayRows.filter((r) => r.memberType === g.key);
+      const checkedIn = subset.filter((r) => r.status === "checked_in" || r.status === "on_time" || r.status === "late").length;
+      const late = subset.filter((r) => r.status === "late" || r.status === "late_and_early").length;
+      const absent = subset.filter((r) => r.status === "absent").length;
+      return `
+        <div class="group-card ${dashCategory === g.key ? "active" : ""}" data-cat-card="${g.key}">
+          <div class="item-head">
+            <strong style="color:${g.color}">${g.label}</strong>
+            <span class="pill pill-info">${subset.length}</span>
+          </div>
+          <div class="group-stats">
+            <span>Present/In: <strong>${checkedIn}</strong></span>
+            <span>Late: <strong style="color:#b45309">${late}</strong></span>
+            <span>Absent: <strong style="color:#b91c1c">${absent}</strong></span>
+          </div>
+        </div>`;
+    }).join("");
+
+    document.querySelectorAll("#dashCategoryTabs .cat-tab").forEach((b) =>
+      b.classList.toggle("active", b.dataset.cat === dashCategory)
+    );
+
+    const catRows = dashCategory ? allDayRows.filter((r) => r.memberType === dashCategory) : allDayRows;
     const pendingRegs = state.regularizations.filter((r) => r.status === "submitted");
 
     const kpis = [
-      { label: "Staff / Members", value: state.employees.length, color: "#5C055B" },
-      { label: "Checked In", value: dayRows.filter((r) => r.status === "checked_in").length, color: "#922791" },
-      { label: "On Time", value: dayRows.filter((r) => r.status === "on_time" || r.status === "checked_in").length, color: "#15803d" },
-      { label: "Late", value: dayRows.filter((r) => r.status === "late" || r.status === "late_and_early").length, color: "#b45309" },
-      { label: "Absent", value: dayRows.filter((r) => r.status === "absent").length, color: "#b91c1c" },
+      { label: "Total Shown", value: catRows.length, color: "#5C055B" },
+      { label: "Checked In", value: catRows.filter((r) => r.status === "checked_in").length, color: "#922791" },
+      { label: "On Time", value: catRows.filter((r) => r.status === "on_time" || r.status === "checked_in").length, color: "#15803d" },
+      { label: "Late", value: catRows.filter((r) => r.status === "late" || r.status === "late_and_early").length, color: "#b45309" },
+      { label: "Absent", value: catRows.filter((r) => r.status === "absent").length, color: "#b91c1c" },
       { label: "Regularizations", value: pendingRegs.length, color: "#9E169C" },
     ];
     document.getElementById("kpiGrid").innerHTML = kpis.map((k) =>
       `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-value" style="color:${k.color}">${k.value}</div></div>`
     ).join("");
 
+    const searchQ = (document.getElementById("filterSearch").value || "").trim().toLowerCase();
     const deptFilter = filterDeptEl.value;
     const statusFilter = document.getElementById("filterStatus").value;
-    const visibleRows = dayRows.filter((r) => (!deptFilter || r.department === deptFilter) && (!statusFilter || r.status === statusFilter));
-    document.getElementById("attendanceTableBody").innerHTML = visibleRows.length
-      ? visibleRows.map((r) => `
+    const visibleRows = catRows.filter((r) => {
+      if (deptFilter && r.department !== deptFilter) return false;
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (searchQ && !`${r.employeeName} ${r.admissionNo} ${r.courseProgram} ${r.department}`.toLowerCase().includes(searchQ)) return false;
+      return true;
+    });
+
+    const dashTotalPages = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
+    if (dashPage > dashTotalPages) dashPage = dashTotalPages;
+    const pagedDash = visibleRows.slice((dashPage - 1) * PAGE_SIZE, dashPage * PAGE_SIZE);
+
+    document.getElementById("attendanceTableBody").innerHTML = pagedDash.length
+      ? pagedDash.map((r) => `
         <tr>
-          <td><strong>${r.employeeName}</strong></td>
+          <td><strong>${r.employeeName}</strong><div class="muted">${r.courseProgram}</div></td>
+          <td><span class="pill pill-muted">${r.memberTypeLabel}</span></td>
+          <td class="muted">${r.admissionNo}</td>
           <td class="muted">${r.department}</td>
-          <td>${r.shiftName}</td>
           <td>${r.checkIn}</td>
           <td>${r.checkOut}</td>
           <td>${r.workedHours.toFixed(2)}h</td>
           <td>${r.lateMinutes > 0 ? `<span style="color:#b91c1c;font-weight:600">${r.lateMinutes}m</span>` : "-"}</td>
           <td>${statusPill(r.status)}</td>
         </tr>`).join("")
-      : `<tr><td colspan="8" class="muted">No attendance records match the filter.</td></tr>`;
+      : `<tr><td colspan="9" class="muted">No attendance records match the filter.</td></tr>`;
+    renderPagination("dashPagination", visibleRows.length, dashPage, "dash");
+
+    // Directory tab
+    document.querySelectorAll("#dirCategoryTabs .cat-tab").forEach((b) =>
+      b.classList.toggle("active", b.dataset.dirCat === dirCategory)
+    );
+    const dirQ = (document.getElementById("dirSearch").value || "").trim().toLowerCase();
+    const dirMembers = state.employees.filter((e) => {
+      if (dirCategory && e.memberType !== dirCategory) return false;
+      if (dirQ && !`${e.name} ${e.admissionNo} ${e.department} ${e.courseProgram} ${e.bioUid}`.toLowerCase().includes(dirQ)) return false;
+      return true;
+    });
+    const dirTotalPages = Math.max(1, Math.ceil(dirMembers.length / PAGE_SIZE));
+    if (dirPage > dirTotalPages) dirPage = dirTotalPages;
+    const pagedDir = dirMembers.slice((dirPage - 1) * PAGE_SIZE, dirPage * PAGE_SIZE);
+    document.getElementById("directoryTableBody").innerHTML = pagedDir.map((e) => `
+      <tr>
+        <td><code>${e.admissionNo}</code></td>
+        <td><strong>${e.name}</strong></td>
+        <td><span class="pill pill-info">${categoryLabel(e.memberType)}</span></td>
+        <td class="muted">${e.department}</td>
+        <td class="muted">${e.courseProgram || e.role}</td>
+        <td class="muted"><code>${e.bioUid}</code> · <code>${e.badge}</code></td>
+      </tr>`).join("");
+    renderPagination("dirPagination", dirMembers.length, dirPage, "dir");
 
     // Pending regularizations panel
     document.getElementById("pendingRegList").innerHTML = pendingRegs.length
@@ -390,7 +646,7 @@
           return `
             <div class="item-card">
               <div class="item-head">
-                <div><strong>${emp?.name || "Employee"}</strong><div class="muted">${r.ref} · ${r.date} (${r.checkIn}-${r.checkOut})</div></div>
+                <div><strong>${emp?.name || "Member"}</strong><div class="muted">${r.ref} · ${r.date} (${r.checkIn}-${r.checkOut})</div></div>
                 <span class="pill pill-warning">${r.type}</span>
               </div>
               <div class="muted mt-2">${r.reason}</div>
@@ -406,20 +662,25 @@
     document.getElementById("activeBadgeCard").innerHTML = `
       ${renderQrMatrixHtml(activeEmp.qrToken)}
       <div><strong>${activeEmp.name}</strong></div>
-      <div class="muted"><code>${activeEmp.qrToken}</code> · <code>${activeEmp.badge}</code></div>
+      <div class="muted">${categoryLabel(activeEmp.memberType)} · <code>${activeEmp.admissionNo}</code> · <code>${activeEmp.bioUid}</code></div>
     `;
 
-    // QR Tab employee badges
-    document.getElementById("employeeBadgesGrid").innerHTML = state.employees.map((e) => `
+    // QR Tab badges (show top 18 filtered badges so grid stays clean)
+    const badgeQ = (document.getElementById("badgeSearch").value || "").trim().toLowerCase();
+    const matchedBadges = state.employees.filter((e) =>
+      !badgeQ || `${e.name} ${e.admissionNo} ${e.bioUid} ${e.qrToken}`.toLowerCase().includes(badgeQ)
+    ).slice(0, 18);
+    document.getElementById("employeeBadgesGrid").innerHTML = matchedBadges.map((e) => `
       <div class="badge-card" data-scan-code="${e.qrToken}">
         ${renderQrMatrixHtml(e.qrToken)}
         <div><strong>${e.name}</strong></div>
-        <div class="muted">${e.badge} · ${e.bioUid}</div>
+        <div class="muted">${categoryLabel(e.memberType)}</div>
+        <div class="muted"><code>${e.admissionNo}</code> · <code>${e.bioUid}</code></div>
       </div>`).join("");
 
     // Regularizations tab
     document.getElementById("regEmployee").innerHTML = state.employees.map((e) =>
-      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name}</option>`
+      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${e.admissionNo})</option>`
     ).join("");
     document.getElementById("regLocation").innerHTML = state.locations.map((l) =>
       `<option value="${l.id}">${l.name}</option>`
@@ -432,7 +693,7 @@
       return `
         <div class="item-card">
           <div class="item-head">
-            <div><strong>${emp?.name || "Employee"}</strong> · ${r.ref}<div class="muted">${r.date} (${r.checkIn}–${r.checkOut}) · ${r.type}</div></div>
+            <div><strong>${emp?.name || "Member"}</strong> · ${r.ref}<div class="muted">${r.date} (${r.checkIn}–${r.checkOut}) · ${r.type}</div></div>
             <span class="pill ${pillCls}">${r.status}</span>
           </div>
           <div class="muted mt-2">${r.reason}</div>
@@ -447,12 +708,18 @@
     // Reports tab
     const repFrom = document.getElementById("reportDateFrom");
     const repTo = document.getElementById("reportDateTo");
+    const repCat = document.getElementById("reportCategory").value;
     if (!repFrom.value) repFrom.value = today;
     if (!repTo.value) repTo.value = today;
-    const reportRows = buildSummaryRows(repFrom.value, repTo.value);
-    document.getElementById("reportTableBody").innerHTML = reportRows.map((r) => `
+    const reportRows = buildSummaryRows(repFrom.value, repTo.value, repCat);
+    const repTotalPages = Math.max(1, Math.ceil(reportRows.length / PAGE_SIZE));
+    if (reportPage > repTotalPages) reportPage = repTotalPages;
+    const pagedReport = reportRows.slice((reportPage - 1) * PAGE_SIZE, reportPage * PAGE_SIZE);
+    document.getElementById("reportTableBody").innerHTML = pagedReport.map((r) => `
       <tr>
         <td>${r.date}</td>
+        <td><span class="pill pill-muted">${r.memberTypeLabel}</span></td>
+        <td><code>${r.admissionNo}</code></td>
         <td><strong>${r.employeeName}</strong></td>
         <td>${r.department}</td>
         <td>${r.shiftName}</td>
@@ -460,10 +727,9 @@
         <td>${r.checkOut}</td>
         <td>${r.workedHours.toFixed(2)}h</td>
         <td>${r.lateMinutes}</td>
-        <td>${r.earlyMinutes}</td>
-        <td>${r.source}</td>
         <td>${statusPill(r.status)}</td>
       </tr>`).join("");
+    renderPagination("reportPagination", reportRows.length, reportPage, "report");
 
     // Config tab
     document.getElementById("toggleEnforceGeo").checked = state.policy.enforceGeofence;
@@ -537,19 +803,19 @@
   async function processQrCode(rawCode) {
     const code = rawCode.trim().replace(/^ODOO-ATT:/, "");
     const emp = state.employees.find(
-      (e) => e.qrToken === code || e.badge === code || e.bioUid === code
+      (e) => e.qrToken === code || e.badge === code || e.bioUid === code || e.admissionNo === code
     );
     const box = document.getElementById("qrScanResult");
     box.classList.remove("hidden", "alert-success", "alert-danger");
     if (!emp) {
       box.classList.add("alert-danger");
-      box.textContent = `No employee found matching "${rawCode}".`;
+      box.textContent = `No learner or staff member found matching "${rawCode}".`;
       return;
     }
     try {
       const res = await punchEmployee(emp, "qr_code");
       box.classList.add("alert-success");
-      box.innerHTML = `<strong>${emp.name}</strong> ${res.action === "in" ? "Checked In" : "Checked Out"} at ${res.time} via QR/Badge.`;
+      box.innerHTML = `<strong>${emp.name}</strong> (${categoryLabel(emp.memberType)}) ${res.action === "in" ? "Checked In" : "Checked Out"} at ${res.time} via QR/Badge.`;
       document.getElementById("qrCodeInput").value = "";
       renderAll();
       toast(`${emp.name}: ${res.action === "in" ? "Checked In" : "Checked Out"}`);
@@ -588,9 +854,14 @@
 
   document.getElementById("resetDemoBtn").addEventListener("click", () => {
     state = defaultState();
+    dashCategory = "";
+    dashPage = 1;
+    dirCategory = "";
+    dirPage = 1;
+    reportPage = 1;
     saveState();
     renderAll();
-    toast("Demo data reset.");
+    toast("Demo roster reset (90 Learners, 18 Teaching, 4 Non-Teaching).");
   });
 
   document.getElementById("quickPunchBtn").addEventListener("click", async () => {
@@ -604,19 +875,34 @@
     }
   });
 
-  ["filterDate", "filterDept", "filterStatus", "reportDateFrom", "reportDateTo"].forEach((id) => {
-    document.getElementById(id).addEventListener("change", renderAll);
+  ["filterDate", "filterDept", "filterStatus", "reportDateFrom", "reportDateTo", "reportCategory"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", () => {
+      dashPage = 1;
+      reportPage = 1;
+      renderAll();
+    });
   });
+
+  document.getElementById("filterSearch").addEventListener("input", () => {
+    dashPage = 1;
+    renderAll();
+  });
+  document.getElementById("dirSearch").addEventListener("input", () => {
+    dirPage = 1;
+    renderAll();
+  });
+  document.getElementById("badgeSearch").addEventListener("input", renderAll);
 
   document.getElementById("heroExportBtn").addEventListener("click", () => {
     const d = document.getElementById("filterDate").value || todayStr();
-    exportCsv(d, d);
+    exportCsv(d, d, dashCategory);
   });
 
   document.getElementById("exportReportCsvBtn").addEventListener("click", () => {
     const dFrom = document.getElementById("reportDateFrom").value || todayStr();
     const dTo = document.getElementById("reportDateTo").value || todayStr();
-    exportCsv(dFrom, dTo);
+    const cat = document.getElementById("reportCategory").value;
+    exportCsv(dFrom, dTo, cat);
   });
 
   document.body.addEventListener("click", (ev) => {
@@ -628,7 +914,120 @@
     const badgeCard = ev.target.closest("[data-scan-code]");
     if (badgeCard) {
       processQrCode(badgeCard.dataset.scanCode);
+      return;
     }
+    const catCard = ev.target.closest("[data-cat-card]");
+    if (catCard) {
+      dashCategory = dashCategory === catCard.dataset.catCard ? "" : catCard.dataset.catCard;
+      dashPage = 1;
+      renderAll();
+      return;
+    }
+    const dashTab = ev.target.closest("[data-cat]");
+    if (dashTab) {
+      dashCategory = dashTab.dataset.cat;
+      dashPage = 1;
+      renderAll();
+      return;
+    }
+    const dirTab = ev.target.closest("[data-dir-cat]");
+    if (dirTab) {
+      dirCategory = dirTab.dataset.dirCat;
+      dirPage = 1;
+      renderAll();
+      return;
+    }
+    const pageBtn = ev.target.closest("[data-page-target]");
+    if (pageBtn && !pageBtn.disabled) {
+      const target = pageBtn.dataset.pageTarget;
+      const p = Number(pageBtn.dataset.page);
+      if (target === "dash") dashPage = p;
+      else if (target === "dir") dirPage = p;
+      else if (target === "report") reportPage = p;
+      renderAll();
+    }
+  });
+
+  document.getElementById("addMemberForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const name = document.getElementById("newMemberName").value.trim();
+    const memberType = document.getElementById("newMemberType").value;
+    const admId = document.getElementById("newMemberId").value.trim();
+    const dept = document.getElementById("newMemberDept").value.trim();
+    const course = document.getElementById("newMemberCourse").value.trim();
+    const shiftId = memberType === "learner" ? 1 : memberType === "teaching_staff" ? 2 : 3;
+    state.employees.push({
+      id: Date.now(),
+      name,
+      memberType,
+      admissionNo: admId,
+      department: dept,
+      courseProgram: course,
+      shiftId,
+      badge: admId,
+      bioUid: `BIO-${admId}`,
+      qrToken: `WOT-QR-${admId}`,
+      role: categoryLabel(memberType),
+    });
+    ev.target.reset();
+    saveState();
+    renderAll();
+    toast(`Added ${name} (${categoryLabel(memberType)}) to directory.`);
+  });
+
+  document.getElementById("downloadCsvTemplateBtn").addEventListener("click", () => {
+    const csvContent = [
+      "name,member_type,admission_number,department,course_program,biometric_uid",
+      "Jane Wambui,learner,WOT-L091,ICT & Computing,Certificate in ICT,BIO-L091",
+      "Tutor Peter Kamau,teaching_staff,WOT-T19,Theology & Ministry,Biblical Studies,BIO-T19",
+      "Grace Njoki,non_teaching_staff,WOT-N05,Administration & Support,Library Assistant,BIO-N05",
+    ].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "wotc_roster_template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("csvImportInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) {
+      toast("CSV file has no data rows.");
+      return;
+    }
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+      const row = {};
+      headers.forEach((h, idx) => { row[h] = cols[idx] || ""; });
+      if (!row.name) continue;
+      const mtype = ["learner", "teaching_staff", "non_teaching_staff"].includes(row.member_type) ? row.member_type : "learner";
+      const adm = row.admission_number || `WOT-${Date.now()}-${i}`;
+      state.employees.push({
+        id: Date.now() + i,
+        name: row.name,
+        memberType: mtype,
+        admissionNo: adm,
+        department: row.department || "General",
+        courseProgram: row.course_program || "",
+        shiftId: mtype === "learner" ? 1 : mtype === "teaching_staff" ? 2 : 3,
+        badge: adm,
+        bioUid: row.biometric_uid || `BIO-${adm}`,
+        qrToken: `WOT-QR-${adm}`,
+        role: categoryLabel(mtype),
+      });
+      added++;
+    }
+    ev.target.value = "";
+    saveState();
+    renderAll();
+    toast(`Imported ${added} records from CSV.`);
   });
 
   document.getElementById("qrScanForm").addEventListener("submit", (ev) => {
@@ -775,17 +1174,17 @@
       return;
     }
 
-    const emp = state.employees.find((e) => e.bioUid === ident || e.badge === ident || e.qrToken === ident);
+    const emp = state.employees.find((e) => e.bioUid === ident || e.badge === ident || e.qrToken === ident || e.admissionNo === ident);
     if (!emp) {
       state.bioLogs.unshift({ id: Date.now(), deviceName: device.name, identifier: ident, punchTime: `${todayStr()} ${currentHHMM()}`, punchType, status: "error" });
       box.classList.add("alert-danger");
-      box.textContent = `No employee matched identifier "${ident}".`;
+      box.textContent = `No learner or staff matched identifier "${ident}".`;
     } else {
       try {
         const res = await punchEmployee(emp, "biometric", punchType);
         state.bioLogs.unshift({ id: Date.now(), deviceName: device.name, identifier: ident, punchTime: `${todayStr()} ${res.time}`, punchType: res.action, status: "processed" });
         box.classList.add("alert-success");
-        box.textContent = `Processed ${emp.name} (${res.action}) at ${res.time}.`;
+        box.textContent = `Processed ${emp.name} (${categoryLabel(emp.memberType)}, ${res.action}) at ${res.time}.`;
       } catch (err) {
         state.bioLogs.unshift({ id: Date.now(), deviceName: device.name, identifier: ident, punchTime: `${todayStr()} ${currentHHMM()}`, punchType, status: "error" });
         box.classList.add("alert-danger");

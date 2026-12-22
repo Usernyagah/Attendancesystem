@@ -49,6 +49,46 @@
         sequence="4"
         groups="base.group_user"/>
 
+    <!-- Directory: Learners, Teaching Staff, Non-Teaching Staff & CSV Import -->
+    <menuitem
+        id="menu_attendance_system_directory"
+        name="Learners &amp; Staff"
+        parent="hr_attendance.menu_hr_attendance_root"
+        sequence="7"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_learners"
+        name="Learners"
+        parent="menu_attendance_system_directory"
+        action="action_wotc_learners"
+        sequence="1"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_teaching_staff"
+        name="Teaching Staff"
+        parent="menu_attendance_system_directory"
+        action="action_wotc_teaching_staff"
+        sequence="2"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_non_teaching_staff"
+        name="Non-Teaching Staff"
+        parent="menu_attendance_system_directory"
+        action="action_wotc_non_teaching_staff"
+        sequence="3"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
+    <menuitem
+        id="menu_attendance_system_import_roster"
+        name="Import Roster (CSV)"
+        parent="menu_attendance_system_directory"
+        action="action_attendance_member_import_wizard"
+        sequence="10"
+        groups="hr_attendance.group_hr_attendance_officer"/>
+
     <!-- Regularizations -->
     <menuitem
         id="menu_attendance_system_regularizations"

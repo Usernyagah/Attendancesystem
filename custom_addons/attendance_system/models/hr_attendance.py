@@ -6,6 +6,12 @@ from odoo import api, fields, models
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
 
+    member_type = fields.Selection(
+        related='employee_id.member_type',
+        string='Category',
+        store=True,
+        readonly=True,
+    )
     shift_id = fields.Many2one(
         'attendance.shift',
         string='Shift',
@@ -53,16 +59,24 @@ class HrAttendance(models.Model):
     device_id = fields.Many2one('attendance.biometric.device', string='Biometric Device', readonly=True)
     regularization_id = fields.Many2one('attendance.regularization', string='Regularization', readonly=True)
 
-    @api.depends('employee_id', 'employee_id.attendance_shift_id', 'employee_id.company_id.default_attendance_shift_id')
+    @api.depends(
+        'employee_id',
+        'employee_id.member_type',
+        'employee_id.attendance_shift_id',
+        'employee_id.company_id.default_attendance_shift_id',
+        'employee_id.company_id.learner_shift_id',
+        'employee_id.company_id.teaching_shift_id',
+        'employee_id.company_id.non_teaching_shift_id',
+    )
     def _compute_shift_id(self):
         for att in self:
-            if not att.shift_id:
-                att.shift_id = att.employee_id.attendance_shift_id or att.employee_id.company_id.default_attendance_shift_id
+            if not att.shift_id and att.employee_id:
+                att.shift_id = att.employee_id._get_effective_shift()
 
     @api.depends('check_in', 'check_out', 'shift_id', 'employee_id')
     def _compute_shift_metrics(self):
         for att in self:
-            shift = att.shift_id or att.employee_id.attendance_shift_id or att.employee_id.company_id.default_attendance_shift_id
+            shift = att.shift_id or (att.employee_id._get_effective_shift() if att.employee_id else False)
             if not shift or not att.check_in or not att.employee_id:
                 att.late_minutes = 0
                 att.early_leave_minutes = 0

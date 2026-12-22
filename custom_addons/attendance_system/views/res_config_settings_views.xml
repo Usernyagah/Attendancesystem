@@ -7,8 +7,17 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='hr_attendance']" position="inside">
                 <block title="Attendance System: Shifts &amp; Geofencing" name="attendance_system_policy_settings">
-                    <setting string="Default Work Shift" company_dependent="1" help="Default shift applied to employees without an assigned shift.">
+                    <setting string="Default Work Shift" company_dependent="1" help="Fallback shift applied when no group or personal shift is set.">
                         <field name="default_attendance_shift_id"/>
+                    </setting>
+                    <setting string="Default Learner Shift" company_dependent="1" help="Class shift applied to Learners.">
+                        <field name="learner_shift_id"/>
+                    </setting>
+                    <setting string="Default Teaching Staff Shift" company_dependent="1" help="Shift applied to Teaching Staff.">
+                        <field name="teaching_shift_id"/>
+                    </setting>
+                    <setting string="Default Non-Teaching Staff Shift" company_dependent="1" help="Shift applied to Non-Teaching Staff.">
+                        <field name="non_teaching_shift_id"/>
                     </setting>
                     <setting string="Enforce GPS Geofencing" company_dependent="1" help="Require employee GPS coordinates to fall within an authorized Attendance Location radius.">
                         <field name="attendance_enforce_geofence"/>

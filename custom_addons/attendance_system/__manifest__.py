@@ -32,6 +32,7 @@ Transforms Odoo into a focused Attendance Management System featuring:
         'views/attendance_regularization_views.xml',
         'views/attendance_biometric_views.xml',
         'views/attendance_daily_summary_views.xml',
+        'views/attendance_member_import_views.xml',
         'views/hr_attendance_views.xml',
         'views/hr_employee_views.xml',
         'views/res_config_settings_views.xml',

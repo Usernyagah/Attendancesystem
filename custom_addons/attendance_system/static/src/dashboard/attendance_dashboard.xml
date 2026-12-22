@@ -44,11 +44,66 @@
                         <i class="fa fa-qrcode me-1"/>QR Scan
                     </button>
                     <button class="btn btn-outline-light fw-semibold" t-on-click="openNewRegularization">
-                        <i class="fa fa-edit me-1"/>Request Regularization
+                        <i class="fa fa-edit me-1"/>Regularization
+                    </button>
+                    <button t-if="state.data.is_officer" class="btn btn-outline-light fw-semibold" t-on-click="openImportRoster">
+                        <i class="fa fa-upload me-1"/>Import Roster
                     </button>
                     <button t-if="state.data.is_officer" class="btn btn-outline-light fw-semibold" t-on-click="exportCsv">
                         <i class="fa fa-download me-1"/>Export CSV
                     </button>
+                </div>
+            </div>
+
+            <!-- Category Breakdown Cards & Filter Tabs -->
+            <div t-if="state.data.is_officer" class="row g-3 mb-4">
+                <div class="col-12 col-md-4">
+                    <div class="o_att_group_card p-3 h-100"
+                         t-att-class="state.memberType === 'learner' ? 'is-active' : ''"
+                         t-on-click="() => this.onMemberTypeChange(state.memberType === 'learner' ? '' : 'learner')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-primary"><i class="fa fa-graduation-cap me-2"/>Learners (Students)</span>
+                            <span class="badge bg-primary" t-esc="state.data.group_breakdown?.learner?.total or 0"/>
+                        </div>
+                        <div class="small text-muted d-flex gap-3">
+                            <span>In: <strong class="text-info" t-esc="state.data.group_breakdown?.learner?.checked_in or 0"/></span>
+                            <span>On Time: <strong class="text-success" t-esc="state.data.group_breakdown?.learner?.on_time or 0"/></span>
+                            <span>Late: <strong class="text-warning" t-esc="state.data.group_breakdown?.learner?.late or 0"/></span>
+                            <span>Absent: <strong class="text-danger" t-esc="state.data.group_breakdown?.learner?.absent or 0"/></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="o_att_group_card p-3 h-100"
+                         t-att-class="state.memberType === 'teaching_staff' ? 'is-active' : ''"
+                         t-on-click="() => this.onMemberTypeChange(state.memberType === 'teaching_staff' ? '' : 'teaching_staff')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-success"><i class="fa fa-chalkboard-teacher fa-user me-2"/>Teaching Staff</span>
+                            <span class="badge bg-success" t-esc="state.data.group_breakdown?.teaching_staff?.total or 0"/>
+                        </div>
+                        <div class="small text-muted d-flex gap-3">
+                            <span>In: <strong class="text-info" t-esc="state.data.group_breakdown?.teaching_staff?.checked_in or 0"/></span>
+                            <span>On Time: <strong class="text-success" t-esc="state.data.group_breakdown?.teaching_staff?.on_time or 0"/></span>
+                            <span>Late: <strong class="text-warning" t-esc="state.data.group_breakdown?.teaching_staff?.late or 0"/></span>
+                            <span>Absent: <strong class="text-danger" t-esc="state.data.group_breakdown?.teaching_staff?.absent or 0"/></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="o_att_group_card p-3 h-100"
+                         t-att-class="state.memberType === 'non_teaching_staff' ? 'is-active' : ''"
+                         t-on-click="() => this.onMemberTypeChange(state.memberType === 'non_teaching_staff' ? '' : 'non_teaching_staff')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-secondary"><i class="fa fa-briefcase me-2"/>Non-Teaching Staff</span>
+                            <span class="badge bg-secondary" t-esc="state.data.group_breakdown?.non_teaching_staff?.total or 0"/>
+                        </div>
+                        <div class="small text-muted d-flex gap-3">
+                            <span>In: <strong class="text-info" t-esc="state.data.group_breakdown?.non_teaching_staff?.checked_in or 0"/></span>
+                            <span>On Time: <strong class="text-success" t-esc="state.data.group_breakdown?.non_teaching_staff?.on_time or 0"/></span>
+                            <span>Late: <strong class="text-warning" t-esc="state.data.group_breakdown?.non_teaching_staff?.late or 0"/></span>
+                            <span>Absent: <strong class="text-danger" t-esc="state.data.group_breakdown?.non_teaching_staff?.absent or 0"/></span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -57,7 +112,7 @@
                 <div class="col-6 col-md-4 col-xl-2">
                     <div class="o_att_kpi_card p-3 h-100">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted small fw-semibold">Employees</span>
+                            <span class="text-muted small fw-semibold">Total Shown</span>
                             <span class="o_att_kpi_icon bg-primary-subtle text-primary"><i class="fa fa-users"/></span>
                         </div>
                         <div class="fs-2 fw-bold text-dark" t-esc="state.data.counts?.total_employees or 0"/>
@@ -116,20 +171,33 @@
                 <div class="col-12 col-xl-8">
                     <div class="o_att_panel p-3 h-100">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                            <h5 class="mb-0 fw-bold">
-                                <i class="fa fa-calendar-check-o me-2 text-primary"/>Daily Attendance Status
-                            </h5>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <h5 class="mb-0 fw-bold me-2">
+                                    <i class="fa fa-calendar-check-o me-2 text-primary"/>Daily Attendance
+                                </h5>
+                                <div t-if="state.data.is_officer" class="btn-group btn-group-sm" role="group">
+                                    <button class="btn" t-att-class="!state.memberType ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.onMemberTypeChange('')">All</button>
+                                    <button class="btn" t-att-class="state.memberType === 'learner' ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.onMemberTypeChange('learner')">Learners</button>
+                                    <button class="btn" t-att-class="state.memberType === 'teaching_staff' ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.onMemberTypeChange('teaching_staff')">Teaching</button>
+                                    <button class="btn" t-att-class="state.memberType === 'non_teaching_staff' ? 'btn-primary' : 'btn-outline-secondary'" t-on-click="() => this.onMemberTypeChange('non_teaching_staff')">Non-Teaching</button>
+                                </div>
+                            </div>
+
                             <div class="d-flex flex-wrap gap-2 align-items-center">
-                                <input type="date" class="form-control form-control-sm" style="width: 150px;"
+                                <input type="text" class="form-control form-control-sm" style="width: 170px;"
+                                       placeholder="Search name, ID, course..."
+                                       t-att-value="state.search"
+                                       t-on-input="onSearchInput"/>
+                                <input type="date" class="form-control form-control-sm" style="width: 145px;"
                                        t-att-value="state.date" t-on-change="onDateChange"/>
-                                <select t-if="state.data.is_officer" class="form-select form-select-sm" style="width: 170px;"
+                                <select t-if="state.data.is_officer" class="form-select form-select-sm" style="width: 155px;"
                                         t-on-change="onDepartmentChange">
                                     <option value="">All Departments</option>
                                     <t t-foreach="state.data.departments or []" t-as="dept" t-key="dept.id">
                                         <option t-att-value="dept.id" t-att-selected="state.departmentId == dept.id" t-esc="dept.name"/>
                                     </t>
                                 </select>
-                                <select class="form-select form-select-sm" style="width: 140px;"
+                                <select class="form-select form-select-sm" style="width: 130px;"
                                         t-on-change="onStatusFilterChange">
                                     <option value="">All Statuses</option>
                                     <option value="checked_in">Checked In</option>
@@ -153,9 +221,10 @@
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Employee</th>
+                                        <th>Name</th>
+                                        <th>Category</th>
+                                        <th>ID</th>
                                         <th>Department</th>
-                                        <th>Shift</th>
                                         <th>Check-In</th>
                                         <th>Check-Out</th>
                                         <th>Worked</th>
@@ -164,16 +233,22 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-if="!filteredRows.length">
-                                        <td colspan="8" class="text-center text-muted py-4">
+                                    <tr t-if="!pagedRows.length">
+                                        <td colspan="9" class="text-center text-muted py-4">
                                             No attendance summary records found for this filter.
                                         </td>
                                     </tr>
-                                    <t t-foreach="filteredRows" t-as="row" t-key="row.id">
+                                    <t t-foreach="pagedRows" t-as="row" t-key="row.id">
                                         <tr>
-                                            <td class="fw-semibold" t-esc="row.employee_name"/>
-                                            <td class="text-muted" t-esc="row.department"/>
-                                            <td class="small" t-esc="row.shift"/>
+                                            <td>
+                                                <div class="fw-semibold" t-esc="row.employee_name"/>
+                                                <div t-if="row.course_program and row.course_program !== '-'" class="small text-muted" t-esc="row.course_program"/>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark border" t-esc="row.member_type_label"/>
+                                            </td>
+                                            <td class="small text-muted" t-esc="row.admission_number"/>
+                                            <td class="text-muted small" t-esc="row.department"/>
                                             <td t-esc="row.first_check_in"/>
                                             <td t-esc="row.last_check_out"/>
                                             <td t-esc="formatHours(row.worked_hours)"/>
@@ -190,6 +265,16 @@
                                     </t>
                                 </tbody>
                             </table>
+
+                            <div t-if="totalPages &gt; 1" class="d-flex justify-content-between align-items-center pt-3 border-top mt-2 small">
+                                <span class="text-muted">
+                                    Showing <t t-esc="pagedRows.length"/> of <t t-esc="filteredRows.length"/> records (Page <t t-esc="state.page"/> of <t t-esc="totalPages"/>)
+                                </span>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary" t-att-disabled="state.page &lt;= 1" t-on-click="prevPage">Prev</button>
+                                    <button class="btn btn-outline-secondary" t-att-disabled="state.page &gt;= totalPages" t-on-click="nextPage">Next</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
