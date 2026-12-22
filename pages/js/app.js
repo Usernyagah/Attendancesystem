@@ -1,148 +1,14 @@
 (() => {
-  const STORAGE_KEY = "wotc_attendance_gh_pages_v2";
+  const STORAGE_KEY = "wotc_attendance_live_v1";
   const PAGE_SIZE = 25;
 
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
-  const FIRST_NAMES = [
-    "Faith", "John", "Mary", "Peter", "Grace", "Daniel", "Ruth", "Samuel",
-    "Esther", "David", "Mercy", "Joseph", "Joy", "Brian", "Lydia", "Paul",
-    "Sarah", "Stephen", "Sharon", "Timothy", "Beatrice", "Caleb", "Naomi", "Kevin",
-    "Miriam", "Victor", "Abigail", "Isaac", "Dorcas", "Kelvin",
-  ];
-  const LAST_NAMES = [
-    "Mwangi", "Wanjiku", "Otieno", "Kariuki", "Muthoni", "Kamau", "Achieng", "Njoroge",
-    "Kiprop", "Chebet", "Ochieng", "Wambui", "Kibet", "Mutua", "Nyambura", "Kimani",
-    "Kiptoo", "Njeri", "Wafula", "Barasa",
-  ];
-  const LEARNER_PROGRAMS = [
-    { dept: "Theology & Ministry", course: "Diploma in Biblical Studies" },
-    { dept: "ICT & Computing", course: "Certificate in ICT" },
-    { dept: "Hospitality & Catering", course: "Food & Beverage Production" },
-    { dept: "Fashion & Design", course: "Tailoring & Dressmaking" },
-    { dept: "Beauty & Hairdressing", course: "Hairdressing & Cosmetology" },
-    { dept: "Building & Construction", course: "Electrical Installation" },
-  ];
-
-  function buildSeedRoster(today) {
-    const employees = [];
-    const attendances = [];
-    let nextEmpId = 1;
-    let nextAttId = 1;
-
-    // 4 Non-Teaching Staff
-    const nonTeaching = [
-      { name: "Dennis Nyagah", dept: "Administration & Support", role: "System Administrator" },
-      { name: "Mary Njeri", dept: "Administration & Support", role: "Academic Registrar" },
-      { name: "James Kamau", dept: "Administration & Support", role: "Accounts & Bursar" },
-      { name: "Hannah Wambui", dept: "Administration & Support", role: "Reception & Grounds" },
-    ];
-    nonTeaching.forEach((nt, idx) => {
-      const id = nextEmpId++;
-      const num = String(idx + 1).padStart(2, "0");
-      employees.push({
-        id,
-        name: nt.name,
-        memberType: "non_teaching_staff",
-        admissionNo: `WOT-N${num}`,
-        department: nt.dept,
-        courseProgram: nt.role,
-        shiftId: 3,
-        badge: `WOT-N${num}`,
-        bioUid: `BIO-N${num}`,
-        qrToken: `WOT-QR-N${num}`,
-        role: nt.role,
-      });
-      if (idx > 0) {
-        attendances.push({
-          id: nextAttId++,
-          employeeId: id,
-          date: today,
-          checkIn: idx === 1 ? "07:55" : "08:04",
-          checkOut: "",
-          source: "biometric",
-          locationId: 1,
-        });
-      }
-    });
-
-    // 18 Teaching Staff
-    for (let i = 0; i < 18; i++) {
-      const id = nextEmpId++;
-      const num = String(i + 1).padStart(2, "0");
-      const prog = LEARNER_PROGRAMS[i % LEARNER_PROGRAMS.length];
-      const name = `Tutor ${FIRST_NAMES[(i + 5) % FIRST_NAMES.length]} ${LAST_NAMES[(i * 3) % LAST_NAMES.length]}`;
-      employees.push({
-        id,
-        name,
-        memberType: "teaching_staff",
-        admissionNo: `WOT-T${num}`,
-        department: prog.dept,
-        courseProgram: prog.course,
-        shiftId: 2,
-        badge: `WOT-T${num}`,
-        bioUid: `BIO-T${num}`,
-        qrToken: `WOT-QR-T${num}`,
-        role: "Instructor",
-      });
-      if (i < 16) {
-        const checkIn = i % 5 === 0 ? "07:48" : i % 4 === 0 ? "07:26" : "07:32";
-        attendances.push({
-          id: nextAttId++,
-          employeeId: id,
-          date: today,
-          checkIn,
-          checkOut: "",
-          source: i % 2 === 0 ? "biometric" : "qr_code",
-          locationId: 1,
-        });
-      }
-    }
-
-    // 90 Learners (80-100 range)
-    for (let i = 0; i < 90; i++) {
-      const id = nextEmpId++;
-      const num = String(i + 1).padStart(3, "0");
-      const prog = LEARNER_PROGRAMS[i % LEARNER_PROGRAMS.length];
-      const name = `${FIRST_NAMES[i % FIRST_NAMES.length]} ${LAST_NAMES[(i * 7 + 3) % LAST_NAMES.length]}`;
-      employees.push({
-        id,
-        name,
-        memberType: "learner",
-        admissionNo: `WOT-L${num}`,
-        department: prog.dept,
-        courseProgram: prog.course,
-        shiftId: 1,
-        badge: `WOT-L${num}`,
-        bioUid: `BIO-L${num}`,
-        qrToken: `WOT-QR-L${num}`,
-        role: "Learner",
-      });
-      if (i < 82) {
-        let checkIn = "07:54";
-        if (i % 7 === 0) checkIn = "08:26";
-        else if (i % 3 === 0) checkIn = "08:08";
-        attendances.push({
-          id: nextAttId++,
-          employeeId: id,
-          date: today,
-          checkIn,
-          checkOut: "",
-          source: i % 3 === 0 ? "qr_code" : "biometric",
-          locationId: 1,
-        });
-      }
-    }
-
-    return { employees, attendances };
-  }
-
   function defaultState() {
-    const today = todayStr();
-    const { employees, attendances } = buildSeedRoster(today);
     return {
-      activeEmployeeId: 1,
+      activeEmployeeId: null,
       serverUrl: "",
+      serverToken: "",
       policy: {
         enforceGeofence: false,
         enforceIp: false,
@@ -183,28 +49,11 @@
           radiusMeters: 250,
         },
       ],
-      employees,
-      attendances,
-      regularizations: [
-        {
-          id: 1,
-          ref: "REG/2026/0001",
-          employeeId: employees.find((e) => e.memberType === "learner").id,
-          type: "missed_checkin",
-          date: today,
-          checkIn: "08:02",
-          checkOut: "16:00",
-          locationId: 1,
-          reason: "Learner ID card left at Maai Mahiu gate desk.",
-          status: "submitted",
-        },
-      ],
-      devices: [
-        { id: 1, name: "Maai Mahiu Main Gate Terminal", code: "ZK-WOT-01", token: "demo-device-token" },
-      ],
-      bioLogs: [
-        { id: 1, deviceName: "Maai Mahiu Main Gate Terminal", identifier: "BIO-L001", punchTime: `${today} 07:54`, punchType: "in", status: "processed" },
-      ],
+      employees: [],
+      attendances: [],
+      regularizations: [],
+      devices: [],
+      bioLogs: [],
     };
   }
 
@@ -381,7 +230,73 @@
     `;
   }
 
+  function isServerLinked() {
+    return Boolean(state.serverUrl && state.serverToken);
+  }
+
+  async function syncFromServer(dateStr = null) {
+    if (!isServerLinked()) return false;
+    const base = state.serverUrl.replace(/\/$/, "");
+    const targetDate = dateStr || document.getElementById("filterDate").value || todayStr();
+    const resp = await fetch(`${base}/attendance_system/api/overview`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${state.serverToken}`,
+      },
+      body: JSON.stringify({ date_str: targetDate }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "ok") {
+      throw new Error(data.message || `Server returned ${resp.status}`);
+    }
+    state.policy.enforceGeofence = Boolean(data.company?.enforce_geofence);
+    state.policy.enforceIp = Boolean(data.company?.enforce_ip);
+    state.shifts = data.shifts || [];
+    state.locations = data.locations || [];
+    state.employees = data.employees || [];
+    state.attendances = data.attendances || [];
+    state.regularizations = data.regularizations || [];
+    state.devices = data.devices || [];
+    state.bioLogs = data.bioLogs || [];
+    if (!state.employees.some((e) => e.id === Number(state.activeEmployeeId))) {
+      state.activeEmployeeId = state.employees[0]?.id || null;
+    }
+    saveState();
+    renderAll();
+    return true;
+  }
+
   async function punchEmployee(emp, source, forcedType = "auto") {
+    if (!emp) throw new Error("No learner or staff member selected.");
+
+    if (isServerLinked() && source !== "biometric") {
+      const coords = await getBrowserCoords();
+      const base = state.serverUrl.replace(/\/$/, "");
+      const resp = await fetch(`${base}/attendance_system/api/punch`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${state.serverToken}`,
+        },
+        body: JSON.stringify({
+          employee_id: emp.id,
+          latitude: coords?.lat || false,
+          longitude: coords?.lon || false,
+          source,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== "ok") {
+        throw new Error(data.message || `Punch failed (${resp.status})`);
+      }
+      await syncFromServer();
+      return {
+        action: data.attendance_state === "checked_in" ? "in" : "out",
+        time: currentHHMM(),
+      };
+    }
+
     const today = todayStr();
     let matchedLocationId = state.locations[0]?.id || null;
 
@@ -499,43 +414,55 @@
 
   function renderAll() {
     const today = todayStr();
-    const activeEmp = state.employees.find((e) => e.id === Number(state.activeEmployeeId)) || state.employees[0];
-    state.activeEmployeeId = activeEmp.id;
+    const activeEmp = state.employees.find((e) => e.id === Number(state.activeEmployeeId)) || state.employees[0] || null;
+    state.activeEmployeeId = activeEmp ? activeEmp.id : null;
 
-    // Topbar selector (show first 30 + active to keep dropdown snappy, or all grouped)
+    // Topbar selector
     const empSelect = document.getElementById("activeEmployeeSelect");
-    empSelect.innerHTML = state.employees.map((e) =>
-      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${categoryLabel(e.memberType)})</option>`
-    ).join("");
+    empSelect.innerHTML = state.employees.length
+      ? state.employees.map((e) =>
+          `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${categoryLabel(e.memberType)})</option>`
+        ).join("")
+      : `<option value="">No records loaded</option>`;
+
+    document.getElementById("syncServerBtn").classList.toggle("hidden", !isServerLinked());
 
     const learnersCount = state.employees.filter((e) => e.memberType === "learner").length;
     const teachingCount = state.employees.filter((e) => e.memberType === "teaching_staff").length;
     const nonTeachingCount = state.employees.filter((e) => e.memberType === "non_teaching_staff").length;
 
-    document.getElementById("modeBadge").textContent = state.serverUrl ? "Server Linked" : "Browser Demo Mode";
-    document.getElementById("modeText").innerHTML = state.serverUrl
-      ? `Linked to Word Of Truth Odoo server <code>${state.serverUrl}</code> · Roster: ${learnersCount} Learners, ${teachingCount} Teaching, ${nonTeachingCount} Non-Teaching.`
-      : `Word Of Truth Technical &amp; Vocational Centre · Roster: <strong>${learnersCount} Learners</strong>, <strong>${teachingCount} Teaching Staff</strong>, <strong>${nonTeachingCount} Non-Teaching Staff</strong>.`;
+    document.getElementById("modeBadge").textContent = isServerLinked() ? "Live Odoo 19 Connected" : "Local Data Mode";
+    document.getElementById("modeText").innerHTML = isServerLinked()
+      ? `Synced with Odoo 19 at <code>${state.serverUrl}</code> · Roster: <strong>${learnersCount} Learners</strong>, <strong>${teachingCount} Teaching</strong>, <strong>${nonTeachingCount} Non-Teaching</strong>.`
+      : `Word Of Truth Technical &amp; Vocational Centre · Roster: <strong>${learnersCount} Learners</strong>, <strong>${teachingCount} Teaching Staff</strong>, <strong>${nonTeachingCount} Non-Teaching Staff</strong>. Add/import records or connect your Odoo 19 server.`;
 
     // Hero
     const filterDateEl = document.getElementById("filterDate");
     if (!filterDateEl.value) filterDateEl.value = today;
     const selectedDate = filterDateEl.value;
 
-    const activeShift = getShiftForMember(activeEmp);
-    const openAtt = state.attendances.find((a) => a.employeeId === activeEmp.id && a.date === today && !a.checkOut);
-    document.getElementById("heroTitle").textContent = `Welcome, ${activeEmp.name}`;
-    document.getElementById("heroSubtitle").textContent = `${categoryLabel(activeEmp.memberType)} (${activeEmp.admissionNo}) · ${activeEmp.department} · Shift: ${activeShift?.name || "Standard"} · Status: ${openAtt ? `Checked in at ${openAtt.checkIn}` : "Checked out"}`;
-
     const punchBtn = document.getElementById("quickPunchBtn");
-    punchBtn.textContent = openAtt ? "Check Out" : "Check In";
-    punchBtn.className = `btn btn-lg ${openAtt ? "btn-warning" : "btn-success"}`;
+    if (activeEmp) {
+      const activeShift = getShiftForMember(activeEmp);
+      const openAtt = state.attendances.find((a) => a.employeeId === activeEmp.id && a.date === today && !a.checkOut);
+      document.getElementById("heroTitle").textContent = `Welcome, ${activeEmp.name}`;
+      document.getElementById("heroSubtitle").textContent = `${categoryLabel(activeEmp.memberType)} (${activeEmp.admissionNo}) · ${activeEmp.department} · Shift: ${activeShift?.name || "Standard"} · Status: ${openAtt ? `Checked in at ${openAtt.checkIn}` : "Checked out"}`;
+      punchBtn.disabled = false;
+      punchBtn.textContent = openAtt ? "Check Out" : "Check In";
+      punchBtn.className = `btn btn-lg ${openAtt ? "btn-warning" : "btn-success"}`;
+    } else {
+      document.getElementById("heroTitle").textContent = "Word of Truth Attendance System";
+      document.getElementById("heroSubtitle").textContent = "No learners or staff loaded yet. Add or CSV-import your roster under Learners & Staff, or connect your Odoo 19 server under Biometric & Server.";
+      punchBtn.disabled = true;
+      punchBtn.textContent = "Check In";
+      punchBtn.className = "btn btn-lg btn-success";
+    }
 
     document.getElementById("heroGeoPill").textContent = state.policy.enforceGeofence ? "Geofencing Active" : "Geofencing Off";
     document.getElementById("heroIpPill").textContent = state.policy.enforceIp ? "IP Whitelist Active" : "IP Check Off";
 
     // Department filter
-    const deptSet = [...new Set(state.employees.map((e) => e.department))];
+    const deptSet = [...new Set(state.employees.map((e) => e.department).filter(Boolean))];
     const filterDeptEl = document.getElementById("filterDept");
     const prevDept = filterDeptEl.value;
     filterDeptEl.innerHTML = `<option value="">All Departments</option>` + deptSet.map((d) => `<option value="${d}" ${prevDept === d ? "selected" : ""}>${d}</option>`).join("");
@@ -612,7 +539,7 @@
           <td>${r.lateMinutes > 0 ? `<span style="color:#b91c1c;font-weight:600">${r.lateMinutes}m</span>` : "-"}</td>
           <td>${statusPill(r.status)}</td>
         </tr>`).join("")
-      : `<tr><td colspan="9" class="muted">No attendance records match the filter.</td></tr>`;
+      : `<tr><td colspan="9" class="muted">No attendance records yet. Add/import your roster under Learners &amp; Staff or connect your Odoo 19 server.</td></tr>`;
     renderPagination("dashPagination", visibleRows.length, dashPage, "dash");
 
     // Directory tab
@@ -628,15 +555,17 @@
     const dirTotalPages = Math.max(1, Math.ceil(dirMembers.length / PAGE_SIZE));
     if (dirPage > dirTotalPages) dirPage = dirTotalPages;
     const pagedDir = dirMembers.slice((dirPage - 1) * PAGE_SIZE, dirPage * PAGE_SIZE);
-    document.getElementById("directoryTableBody").innerHTML = pagedDir.map((e) => `
-      <tr>
-        <td><code>${e.admissionNo}</code></td>
-        <td><strong>${e.name}</strong></td>
-        <td><span class="pill pill-info">${categoryLabel(e.memberType)}</span></td>
-        <td class="muted">${e.department}</td>
-        <td class="muted">${e.courseProgram || e.role}</td>
-        <td class="muted"><code>${e.bioUid}</code> · <code>${e.badge}</code></td>
-      </tr>`).join("");
+    document.getElementById("directoryTableBody").innerHTML = pagedDir.length
+      ? pagedDir.map((e) => `
+        <tr>
+          <td><code>${e.admissionNo}</code></td>
+          <td><strong>${e.name}</strong></td>
+          <td><span class="pill pill-info">${categoryLabel(e.memberType)}</span></td>
+          <td class="muted">${e.department}</td>
+          <td class="muted">${e.courseProgram || e.role}</td>
+          <td class="muted"><code>${e.bioUid || "-"}</code> · <code>${e.badge || "-"}</code></td>
+        </tr>`).join("")
+      : `<tr><td colspan="6" class="muted">No learners or staff in directory yet. Use the form or CSV Import on the right.</td></tr>`;
     renderPagination("dirPagination", dirMembers.length, dirPage, "dir");
 
     // Pending regularizations panel
@@ -659,51 +588,59 @@
       : `<div class="muted">No pending regularization requests.</div>`;
 
     // Active badge preview
-    document.getElementById("activeBadgeCard").innerHTML = `
-      ${renderQrMatrixHtml(activeEmp.qrToken)}
-      <div><strong>${activeEmp.name}</strong></div>
-      <div class="muted">${categoryLabel(activeEmp.memberType)} · <code>${activeEmp.admissionNo}</code> · <code>${activeEmp.bioUid}</code></div>
-    `;
+    document.getElementById("activeBadgeCard").innerHTML = activeEmp
+      ? `
+        ${renderQrMatrixHtml(activeEmp.qrToken || activeEmp.admissionNo)}
+        <div><strong>${activeEmp.name}</strong></div>
+        <div class="muted">${categoryLabel(activeEmp.memberType)} · <code>${activeEmp.admissionNo}</code> · <code>${activeEmp.bioUid || "-"}</code></div>
+      `
+      : `<div class="muted">Select or add a learner/staff member to preview their QR badge.</div>`;
 
-    // QR Tab badges (show top 18 filtered badges so grid stays clean)
+    // QR Tab badges
     const badgeQ = (document.getElementById("badgeSearch").value || "").trim().toLowerCase();
     const matchedBadges = state.employees.filter((e) =>
       !badgeQ || `${e.name} ${e.admissionNo} ${e.bioUid} ${e.qrToken}`.toLowerCase().includes(badgeQ)
     ).slice(0, 18);
-    document.getElementById("employeeBadgesGrid").innerHTML = matchedBadges.map((e) => `
-      <div class="badge-card" data-scan-code="${e.qrToken}">
-        ${renderQrMatrixHtml(e.qrToken)}
-        <div><strong>${e.name}</strong></div>
-        <div class="muted">${categoryLabel(e.memberType)}</div>
-        <div class="muted"><code>${e.admissionNo}</code> · <code>${e.bioUid}</code></div>
-      </div>`).join("");
+    document.getElementById("employeeBadgesGrid").innerHTML = matchedBadges.length
+      ? matchedBadges.map((e) => `
+        <div class="badge-card" data-scan-code="${e.qrToken || e.admissionNo}">
+          ${renderQrMatrixHtml(e.qrToken || e.admissionNo)}
+          <div><strong>${e.name}</strong></div>
+          <div class="muted">${categoryLabel(e.memberType)}</div>
+          <div class="muted"><code>${e.admissionNo}</code> · <code>${e.bioUid || "-"}</code></div>
+        </div>`).join("")
+      : `<div class="muted">No badges available yet. Add or import members first.</div>`;
 
     // Regularizations tab
-    document.getElementById("regEmployee").innerHTML = state.employees.map((e) =>
-      `<option value="${e.id}" ${e.id === activeEmp.id ? "selected" : ""}>${e.name} (${e.admissionNo})</option>`
-    ).join("");
+    document.getElementById("regEmployee").innerHTML = state.employees.length
+      ? state.employees.map((e) =>
+          `<option value="${e.id}" ${activeEmp && e.id === activeEmp.id ? "selected" : ""}>${e.name} (${e.admissionNo})</option>`
+        ).join("")
+      : `<option value="">-- Add members first --</option>`;
     document.getElementById("regLocation").innerHTML = state.locations.map((l) =>
       `<option value="${l.id}">${l.name}</option>`
     ).join("");
     if (!document.getElementById("regDate").value) document.getElementById("regDate").value = today;
 
-    document.getElementById("allRegList").innerHTML = state.regularizations.map((r) => {
-      const emp = state.employees.find((e) => e.id === r.employeeId);
-      const pillCls = r.status === "approved" ? "pill-success" : r.status === "rejected" ? "pill-danger" : "pill-warning";
-      return `
-        <div class="item-card">
-          <div class="item-head">
-            <div><strong>${emp?.name || "Member"}</strong> · ${r.ref}<div class="muted">${r.date} (${r.checkIn}–${r.checkOut}) · ${r.type}</div></div>
-            <span class="pill ${pillCls}">${r.status}</span>
-          </div>
-          <div class="muted mt-2">${r.reason}</div>
-          ${r.status === "submitted" ? `
-            <div class="inline-form mt-2">
-              <button class="btn btn-sm btn-success" data-reg-action="approve" data-reg-id="${r.id}">Approve</button>
-              <button class="btn btn-sm btn-danger" data-reg-action="reject" data-reg-id="${r.id}">Reject</button>
-            </div>` : ""}
-        </div>`;
-    }).join("");
+    document.getElementById("allRegList").innerHTML = state.regularizations.length
+      ? state.regularizations.map((r) => {
+          const emp = state.employees.find((e) => e.id === r.employeeId);
+          const pillCls = r.status === "approved" ? "pill-success" : r.status === "rejected" ? "pill-danger" : "pill-warning";
+          return `
+            <div class="item-card">
+              <div class="item-head">
+                <div><strong>${emp?.name || "Member"}</strong> · ${r.ref}<div class="muted">${r.date} (${r.checkIn}–${r.checkOut}) · ${r.type}</div></div>
+                <span class="pill ${pillCls}">${r.status}</span>
+              </div>
+              <div class="muted mt-2">${r.reason}</div>
+              ${r.status === "submitted" ? `
+                <div class="inline-form mt-2">
+                  <button class="btn btn-sm btn-success" data-reg-action="approve" data-reg-id="${r.id}">Approve</button>
+                  <button class="btn btn-sm btn-danger" data-reg-action="reject" data-reg-id="${r.id}">Reject</button>
+                </div>` : ""}
+            </div>`;
+        }).join("")
+      : `<div class="muted">No regularization requests recorded yet.</div>`;
 
     // Reports tab
     const repFrom = document.getElementById("reportDateFrom");
@@ -715,20 +652,22 @@
     const repTotalPages = Math.max(1, Math.ceil(reportRows.length / PAGE_SIZE));
     if (reportPage > repTotalPages) reportPage = repTotalPages;
     const pagedReport = reportRows.slice((reportPage - 1) * PAGE_SIZE, reportPage * PAGE_SIZE);
-    document.getElementById("reportTableBody").innerHTML = pagedReport.map((r) => `
-      <tr>
-        <td>${r.date}</td>
-        <td><span class="pill pill-muted">${r.memberTypeLabel}</span></td>
-        <td><code>${r.admissionNo}</code></td>
-        <td><strong>${r.employeeName}</strong></td>
-        <td>${r.department}</td>
-        <td>${r.shiftName}</td>
-        <td>${r.checkIn}</td>
-        <td>${r.checkOut}</td>
-        <td>${r.workedHours.toFixed(2)}h</td>
-        <td>${r.lateMinutes}</td>
-        <td>${statusPill(r.status)}</td>
-      </tr>`).join("");
+    document.getElementById("reportTableBody").innerHTML = pagedReport.length
+      ? pagedReport.map((r) => `
+        <tr>
+          <td>${r.date}</td>
+          <td><span class="pill pill-muted">${r.memberTypeLabel}</span></td>
+          <td><code>${r.admissionNo}</code></td>
+          <td><strong>${r.employeeName}</strong></td>
+          <td>${r.department}</td>
+          <td>${r.shiftName}</td>
+          <td>${r.checkIn}</td>
+          <td>${r.checkOut}</td>
+          <td>${r.workedHours.toFixed(2)}h</td>
+          <td>${r.lateMinutes}</td>
+          <td>${statusPill(r.status)}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="11" class="muted">No summary records for this date range.</td></tr>`;
     renderPagination("reportPagination", reportRows.length, reportPage, "report");
 
     // Config tab
@@ -752,17 +691,20 @@
       </div>`).join("");
 
     // Biometric & Server tab
-    document.getElementById("bioDeviceSelect").innerHTML = state.devices.map((d) =>
-      `<option value="${d.id}">${d.name} (${d.code})</option>`
-    ).join("");
-    document.getElementById("bioLogsList").innerHTML = state.bioLogs.slice(0, 8).map((log) => `
-      <div class="item-card">
-        <div class="item-head">
-          <div><strong>${log.identifier}</strong> · ${log.deviceName}<div class="muted">${log.punchTime} (${log.punchType})</div></div>
-          <span class="pill ${log.status === "processed" ? "pill-success" : "pill-danger"}">${log.status}</span>
-        </div>
-      </div>`).join("");
+    document.getElementById("bioDeviceSelect").innerHTML = state.devices.length
+      ? state.devices.map((d) => `<option value="${d.id}">${d.name} (${d.code})</option>`).join("")
+      : `<option value="">-- Register a biometric device below --</option>`;
+    document.getElementById("bioLogsList").innerHTML = state.bioLogs.length
+      ? state.bioLogs.slice(0, 8).map((log) => `
+        <div class="item-card">
+          <div class="item-head">
+            <div><strong>${log.identifier}</strong> · ${log.deviceName}<div class="muted">${log.punchTime} (${log.punchType})</div></div>
+            <span class="pill ${log.status === "processed" ? "pill-success" : "pill-danger"}">${log.status}</span>
+          </div>
+        </div>`).join("")
+      : `<div class="muted">No biometric device logs recorded yet.</div>`;
     document.getElementById("serverUrlInput").value = state.serverUrl || "";
+    document.getElementById("serverTokenInput").value = state.serverToken || "";
   }
 
   function switchTab(tabName) {
@@ -802,11 +744,45 @@
 
   async function processQrCode(rawCode) {
     const code = rawCode.trim().replace(/^ODOO-ATT:/, "");
+    const box = document.getElementById("qrScanResult");
+    box.classList.remove("hidden", "alert-success", "alert-danger");
+
+    if (isServerLinked()) {
+      try {
+        const coords = await getBrowserCoords();
+        const base = state.serverUrl.replace(/\/$/, "");
+        const resp = await fetch(`${base}/attendance_system/api/punch`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${state.serverToken}`,
+          },
+          body: JSON.stringify({
+            code,
+            latitude: coords?.lat || false,
+            longitude: coords?.lon || false,
+            source: "qr_code",
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== "ok") {
+          throw new Error(data.message || `Scan failed (${resp.status})`);
+        }
+        box.classList.add("alert-success");
+        box.innerHTML = `<strong>${data.employee_name}</strong> (${categoryLabel(data.member_type)}) ${data.attendance_state === "checked_in" ? "Checked In" : "Checked Out"} (${data.attendance_status}).`;
+        document.getElementById("qrCodeInput").value = "";
+        await syncFromServer();
+        toast(`${data.employee_name}: ${data.attendance_state === "checked_in" ? "Checked In" : "Checked Out"}`);
+      } catch (err) {
+        box.classList.add("alert-danger");
+        box.textContent = err.message;
+      }
+      return;
+    }
+
     const emp = state.employees.find(
       (e) => e.qrToken === code || e.badge === code || e.bioUid === code || e.admissionNo === code
     );
-    const box = document.getElementById("qrScanResult");
-    box.classList.remove("hidden", "alert-success", "alert-danger");
     if (!emp) {
       box.classList.add("alert-danger");
       box.textContent = `No learner or staff member found matching "${rawCode}".`;
@@ -847,12 +823,21 @@
   );
 
   document.getElementById("activeEmployeeSelect").addEventListener("change", (ev) => {
-    state.activeEmployeeId = Number(ev.target.value);
+    state.activeEmployeeId = Number(ev.target.value) || null;
     saveState();
     renderAll();
   });
 
-  document.getElementById("resetDemoBtn").addEventListener("click", () => {
+  document.getElementById("syncServerBtn").addEventListener("click", async () => {
+    try {
+      await syncFromServer();
+      toast("Synced live records from Odoo 19.");
+    } catch (err) {
+      toast(`Sync failed: ${err.message}`);
+    }
+  });
+
+  document.getElementById("resetDataBtn").addEventListener("click", () => {
     state = defaultState();
     dashCategory = "";
     dashPage = 1;
@@ -861,7 +846,7 @@
     reportPage = 1;
     saveState();
     renderAll();
-    toast("Demo roster reset (90 Learners, 18 Teaching, 4 Non-Teaching).");
+    toast("Local browser records cleared.");
   });
 
   document.getElementById("quickPunchBtn").addEventListener("click", async () => {
@@ -876,9 +861,17 @@
   });
 
   ["filterDate", "filterDept", "filterStatus", "reportDateFrom", "reportDateTo", "reportCategory"].forEach((id) => {
-    document.getElementById(id).addEventListener("change", () => {
+    document.getElementById(id).addEventListener("change", async () => {
       dashPage = 1;
       reportPage = 1;
+      if (id === "filterDate" && isServerLinked()) {
+        try {
+          await syncFromServer(document.getElementById("filterDate").value);
+          return;
+        } catch (err) {
+          toast(`Sync failed: ${err.message}`);
+        }
+      }
       renderAll();
     });
   });
@@ -956,8 +949,9 @@
     const dept = document.getElementById("newMemberDept").value.trim();
     const course = document.getElementById("newMemberCourse").value.trim();
     const shiftId = memberType === "learner" ? 1 : memberType === "teaching_staff" ? 2 : 3;
+    const newId = Date.now();
     state.employees.push({
-      id: Date.now(),
+      id: newId,
       name,
       memberType,
       admissionNo: admId,
@@ -969,6 +963,7 @@
       qrToken: `WOT-QR-${admId}`,
       role: categoryLabel(memberType),
     });
+    if (!state.activeEmployeeId) state.activeEmployeeId = newId;
     ev.target.reset();
     saveState();
     renderAll();
@@ -976,13 +971,8 @@
   });
 
   document.getElementById("downloadCsvTemplateBtn").addEventListener("click", () => {
-    const csvContent = [
-      "name,member_type,admission_number,department,course_program,biometric_uid",
-      "Jane Wambui,learner,WOT-L091,ICT & Computing,Certificate in ICT,BIO-L091",
-      "Tutor Peter Kamau,teaching_staff,WOT-T19,Theology & Ministry,Biblical Studies,BIO-T19",
-      "Grace Njoki,non_teaching_staff,WOT-N05,Administration & Support,Library Assistant,BIO-N05",
-    ].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const csvContent = "name,member_type,admission_number,department,course_program,biometric_uid";
+    const blob = new Blob([csvContent + "\n"], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -1023,6 +1013,9 @@
         role: categoryLabel(mtype),
       });
       added++;
+    }
+    if (!state.activeEmployeeId && state.employees.length) {
+      state.activeEmployeeId = state.employees[0].id;
     }
     ev.target.value = "";
     saveState();
@@ -1072,11 +1065,16 @@
 
   document.getElementById("regForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
+    const empId = Number(document.getElementById("regEmployee").value);
+    if (!empId) {
+      toast("Please add a learner or staff member first.");
+      return;
+    }
     const num = String(state.regularizations.length + 1).padStart(4, "0");
     state.regularizations.unshift({
       id: Date.now(),
       ref: `REG/2026/${num}`,
-      employeeId: Number(document.getElementById("regEmployee").value),
+      employeeId: empId,
       type: document.getElementById("regType").value,
       date: document.getElementById("regDate").value,
       locationId: Number(document.getElementById("regLocation").value),
@@ -1146,6 +1144,20 @@
     toast("Location added.");
   });
 
+  document.getElementById("addDeviceForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    state.devices.push({
+      id: Date.now(),
+      name: document.getElementById("bioDevName").value.trim(),
+      code: document.getElementById("bioDevCode").value.trim(),
+      token: document.getElementById("bioDevToken").value.trim(),
+    });
+    ev.target.reset();
+    saveState();
+    renderAll();
+    toast("Biometric device registered.");
+  });
+
   document.getElementById("bioPushForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const ident = document.getElementById("bioEmpIdent").value.trim();
@@ -1154,23 +1166,33 @@
     const box = document.getElementById("bioResult");
     box.classList.remove("hidden", "alert-success", "alert-danger", "alert-info");
 
-    if (state.serverUrl) {
+    const pushToken = device?.token || state.serverToken;
+    if (state.serverUrl && pushToken) {
       try {
         const resp = await fetch(`${state.serverUrl.replace(/\/$/, "")}/attendance_system/biometric/push`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Device-Token": device.token,
+            "Authorization": `Bearer ${pushToken}`,
           },
           body: JSON.stringify({ employee_identifier: ident, punch_type: punchType }),
         });
         const json = await resp.json();
         box.classList.add(resp.ok ? "alert-success" : "alert-danger");
         box.textContent = `Server response (${resp.status}): ${JSON.stringify(json)}`;
+        if (resp.ok && isServerLinked()) {
+          await syncFromServer();
+        }
       } catch (err) {
         box.classList.add("alert-danger");
         box.textContent = `Could not reach Odoo server: ${err.message}`;
       }
+      return;
+    }
+
+    if (!device) {
+      box.classList.add("alert-danger");
+      box.textContent = "Register a biometric device or connect an Odoo 19 server first.";
       return;
     }
 
@@ -1195,19 +1217,31 @@
     renderAll();
   });
 
-  document.getElementById("serverConfigForm").addEventListener("submit", (ev) => {
+  document.getElementById("serverConfigForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     state.serverUrl = document.getElementById("serverUrlInput").value.trim();
+    state.serverToken = document.getElementById("serverTokenInput").value.trim();
     saveState();
-    renderAll();
-    toast("Server URL updated.");
+    if (isServerLinked()) {
+      try {
+        await syncFromServer();
+        toast("Connected and synced with live Odoo 19 server.");
+      } catch (err) {
+        renderAll();
+        toast(`Saved URL, but sync failed: ${err.message}`);
+      }
+    } else {
+      renderAll();
+      toast("Provide both Server URL and Device API Token to sync live data.");
+    }
   });
 
   document.getElementById("clearServerUrlBtn").addEventListener("click", () => {
     state.serverUrl = "";
+    state.serverToken = "";
     saveState();
     renderAll();
-    toast("Switched to Browser Demo Mode.");
+    toast("Disconnected from Odoo server.");
   });
 
   setInterval(() => {
@@ -1216,4 +1250,7 @@
   document.getElementById("liveClock").textContent = new Date().toLocaleString();
 
   renderAll();
+  if (isServerLinked()) {
+    syncFromServer().catch(() => {});
+  }
 })();

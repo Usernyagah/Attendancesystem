@@ -278,7 +278,28 @@ class AttendanceSystemController(http.Controller):
         ]
         return request.make_response(img_bytes, headers=headers)
 
-    @http.route('/attendance_system/biometric/push', type='http', auth='none', methods=['POST'], csrf=False)
+    @staticmethod
+    def _extract_device_from_request(payload=None):
+        payload = payload or {}
+        auth_header = request.httprequest.headers.get('Authorization', '')
+        bearer = auth_header[7:].strip() if auth_header.lower().startswith('bearer ') else ''
+        token = (
+            bearer
+            or request.httprequest.headers.get('X-Device-Token')
+            or request.httprequest.args.get('device_token')
+            or payload.get('device_token')
+        )
+        if not token:
+            return None, ('Missing device token (use Authorization: Bearer <token> or X-Device-Token)', 401)
+        device = request.env['attendance.biometric.device'].sudo().search([
+            ('api_token', '=', token),
+            ('active', '=', True),
+        ], limit=1)
+        if not device:
+            return None, ('Invalid or inactive device token', 403)
+        return device, None
+
+    @http.route('/attendance_system/biometric/push', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False, cors='*')
     def biometric_push(self, **kwargs):
         try:
             raw_body = request.httprequest.get_data(as_text=True) or '{}'
@@ -286,16 +307,10 @@ class AttendanceSystemController(http.Controller):
         except ValueError:
             return request.make_json_response({'status': 'error', 'message': 'Invalid JSON payload'}, status=400)
 
-        token = request.httprequest.headers.get('X-Device-Token') or payload.get('device_token')
-        if not token:
-            return request.make_json_response({'status': 'error', 'message': 'Missing device_token'}, status=401)
-
-        device = request.env['attendance.biometric.device'].sudo().search([
-            ('api_token', '=', token),
-            ('active', '=', True),
-        ], limit=1)
-        if not device:
-            return request.make_json_response({'status': 'error', 'message': 'Invalid device token'}, status=403)
+        device, err = self._extract_device_from_request(payload)
+        if err:
+            msg, status_code = err
+            return request.make_json_response({'status': 'error', 'message': msg}, status=status_code)
 
         events = payload.get('punches') or payload.get('records') or [payload]
         if not isinstance(events, list):
@@ -332,6 +347,191 @@ class AttendanceSystemController(http.Controller):
             'error': log.error_message or None,
         } for log in created_logs]
         return request.make_json_response({'status': 'ok', 'processed': len(results), 'results': results})
+
+    @http.route('/attendance_system/api/overview', type='http', auth='none', methods=['GET', 'POST', 'OPTIONS'], csrf=False, cors='*')
+    def api_overview(self, date_str=None, **kwargs):
+        payload = {}
+        if request.httprequest.method == 'POST':
+            try:
+                payload = json.loads(request.httprequest.get_data(as_text=True) or '{}')
+            except ValueError:
+                return request.make_json_response({'status': 'error', 'message': 'Invalid JSON'}, status=400)
+        device, err = self._extract_device_from_request(payload)
+        if err:
+            msg, status_code = err
+            return request.make_json_response({'status': 'error', 'message': msg}, status=status_code)
+
+        env = request.env
+        company = device.company_id or env.company
+        today = fields.Date.context_today(company)
+        target_date = fields.Date.from_string(date_str or payload.get('date_str')) if (date_str or payload.get('date_str')) else today
+
+        env['attendance.daily.summary'].sudo().generate_summaries(
+            date_from=target_date,
+            date_to=target_date,
+            company_id=company.id,
+        )
+
+        employees = env['hr.employee'].sudo().search([
+            ('active', '=', True),
+            ('company_id', '=', company.id),
+        ], order='name asc')
+        shifts = env['attendance.shift'].sudo().search([
+            ('active', '=', True),
+            ('company_id', '=', company.id),
+        ], order='sequence, name')
+        locations = env['attendance.location'].sudo().search([
+            ('active', '=', True),
+            ('company_id', '=', company.id),
+        ], order='name')
+        attendances = env['hr.attendance'].sudo().search([
+            ('employee_id', 'in', employees.ids),
+            ('date', '=', target_date),
+        ], order='check_in asc')
+        regs = env['attendance.regularization'].sudo().search([
+            ('company_id', '=', company.id),
+        ], order='create_date desc', limit=50)
+        devices = env['attendance.biometric.device'].sudo().search([
+            ('company_id', '=', company.id),
+            ('active', '=', True),
+        ], order='name')
+        logs = env['attendance.biometric.log'].sudo().search([
+            ('device_id', 'in', devices.ids),
+        ], order='punch_time desc, id desc', limit=30)
+
+        def _fmt_hhmm(dt):
+            if not dt:
+                return ''
+            return fields.Datetime.context_timestamp(company, dt).strftime('%H:%M')
+
+        return request.make_json_response({
+            'status': 'ok',
+            'date': str(target_date),
+            'company': {
+                'name': company.name,
+                'brand_name': company.attendance_system_brand_name or 'Word of Truth Attendance System',
+                'enforce_geofence': bool(company.attendance_enforce_geofence),
+                'enforce_ip': bool(company.attendance_enforce_ip),
+            },
+            'shifts': [{
+                'id': s.id,
+                'name': s.name,
+                'code': s.code,
+                'startTime': f"{int(s.start_hour):02d}:{int(round((s.start_hour % 1) * 60)):02d}",
+                'endTime': f"{int(s.end_hour):02d}:{int(round((s.end_hour % 1) * 60)):02d}",
+                'graceMinutes': s.grace_late_minutes,
+            } for s in shifts],
+            'locations': [{
+                'id': l.id,
+                'name': l.name,
+                'code': l.code,
+                'latitude': l.latitude,
+                'longitude': l.longitude,
+                'radiusMeters': l.radius_meters,
+            } for l in locations],
+            'employees': [{
+                'id': e.id,
+                'name': e.name,
+                'memberType': e.member_type or 'teaching_staff',
+                'admissionNo': e.admission_number or e.barcode or f'ID-{e.id}',
+                'department': e.department_id.name or 'General',
+                'courseProgram': e.course_program or e.job_title or '',
+                'shiftId': (e._get_effective_shift().id if e._get_effective_shift() else False),
+                'badge': e.barcode or '',
+                'bioUid': e.biometric_uid or '',
+                'qrToken': e.qr_token or '',
+                'role': dict(e._fields['member_type'].selection).get(e.member_type, 'Staff'),
+            } for e in employees],
+            'attendances': [{
+                'id': a.id,
+                'employeeId': a.employee_id.id,
+                'date': str(a.date),
+                'checkIn': _fmt_hhmm(a.check_in),
+                'checkOut': _fmt_hhmm(a.check_out),
+                'source': a.sync_source or a.in_mode or 'manual',
+                'locationId': a.location_id.id if a.location_id else False,
+            } for a in attendances],
+            'regularizations': [{
+                'id': r.id,
+                'ref': r.name,
+                'employeeId': r.employee_id.id,
+                'type': r.request_type,
+                'date': str(r.date),
+                'checkIn': _fmt_hhmm(r.requested_check_in),
+                'checkOut': _fmt_hhmm(r.requested_check_out),
+                'locationId': r.location_id.id if r.location_id else False,
+                'reason': r.reason,
+                'status': r.state,
+            } for r in regs],
+            'devices': [{
+                'id': d.id,
+                'name': d.name,
+                'code': d.code,
+            } for d in devices],
+            'bioLogs': [{
+                'id': lg.id,
+                'deviceName': lg.device_id.name if lg.device_id else 'Terminal',
+                'identifier': lg.employee_identifier,
+                'punchTime': str(lg.punch_time),
+                'punchType': lg.punch_type,
+                'status': lg.state,
+            } for lg in logs],
+        })
+
+    @http.route('/attendance_system/api/punch', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False, cors='*')
+    def api_punch(self, **kwargs):
+        try:
+            payload = json.loads(request.httprequest.get_data(as_text=True) or '{}')
+        except ValueError:
+            return request.make_json_response({'status': 'error', 'message': 'Invalid JSON'}, status=400)
+        device, err = self._extract_device_from_request(payload)
+        if err:
+            msg, status_code = err
+            return request.make_json_response({'status': 'error', 'message': msg}, status=status_code)
+
+        emp_id = payload.get('employee_id')
+        code = (payload.get('code') or '').strip()
+        if code.startswith('ODOO-ATT:'):
+            code = code[len('ODOO-ATT:'):].strip()
+
+        Employee = request.env['hr.employee'].sudo()
+        if emp_id:
+            employee = Employee.browse(int(emp_id)).exists()
+        elif code:
+            employee = Employee.search([
+                ('company_id', '=', device.company_id.id),
+                '|', '|', '|',
+                ('qr_token', '=', code),
+                ('barcode', '=', code),
+                ('biometric_uid', '=', code),
+                ('admission_number', '=', code),
+            ], limit=1)
+        else:
+            employee = Employee.browse()
+
+        if not employee:
+            return request.make_json_response({'status': 'error', 'message': 'Employee or learner not found'}, status=404)
+
+        try:
+            geo_info = HrAttendanceExtended._get_geoip_response(
+                mode='kiosk',
+                latitude=payload.get('latitude') or False,
+                longitude=payload.get('longitude') or False,
+                device_tracking_enabled=True,
+            )
+            geo_info['sync_source'] = payload.get('source') or 'qr_code'
+            geo_info['device_id'] = device.id
+            att = employee._attendance_action_change(geo_info)
+            return request.make_json_response({
+                'status': 'ok',
+                'employee_name': employee.name,
+                'member_type': employee.member_type,
+                'attendance_state': employee.attendance_state,
+                'attendance_status': att.attendance_status if att else 'on_time',
+                'late_minutes': att.late_minutes if att else 0,
+            })
+        except UserError as exc:
+            return request.make_json_response({'status': 'error', 'message': str(exc)}, status=400)
 
     @http.route('/attendance_system/export/summary', type='http', auth='user')
     def export_summary_csv(self, date_from=None, date_to=None, member_type=None):
@@ -385,9 +585,6 @@ class AttendanceSystemController(http.Controller):
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow(['name', 'member_type', 'admission_number', 'department', 'course_program', 'intake_cohort', 'biometric_uid', 'barcode', 'phone', 'guardian_phone', 'email'])
-        writer.writerow(['Jane Wambui', 'learner', 'WOT-L001', 'ICT & Computing', 'Diploma in ICT', 'Jan 2026', 'BIO-L001', 'WOT-L001', '+254700000001', '+254711000001', ''])
-        writer.writerow(['Pastor Samuel Kariuki', 'teaching_staff', 'WOT-T001', 'Theology & Ministry', 'Biblical Studies', '', 'BIO-T001', 'WOT-T001', '+254700000101', '', 'samuel@wordoftruthcentre.co.ke'])
-        writer.writerow(['Mary Njeri', 'non_teaching_staff', 'WOT-N001', 'Administration & Support', 'Registrar Office', '', 'BIO-N001', 'WOT-N001', '+254700000201', '', 'mary@wordoftruthcentre.co.ke'])
         headers = [
             ('Content-Type', 'text/csv; charset=utf-8'),
             ('Content-Disposition', 'attachment; filename="wotc_roster_template.csv"'),

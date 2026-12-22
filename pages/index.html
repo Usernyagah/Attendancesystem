@@ -36,7 +36,8 @@
 
         <div class="topbar-actions">
           <select id="activeEmployeeSelect" class="select-sm" title="Switch active user"></select>
-          <button id="resetDemoBtn" class="btn btn-ghost btn-sm" title="Reset sample data">Reset Demo</button>
+          <button id="syncServerBtn" class="btn btn-ghost btn-sm hidden" title="Sync from live Odoo server">Sync Now</button>
+          <button id="resetDataBtn" class="btn btn-ghost btn-sm" title="Clear local browser records">Clear Data</button>
         </div>
       </div>
     </header>
@@ -44,7 +45,7 @@
     <!-- Notice Banner -->
     <div id="modeBanner" class="mode-banner">
       <div>
-        <strong id="modeBadge" class="pill pill-info">Browser Demo Mode</strong>
+        <strong id="modeBadge" class="pill pill-info">Local Data Mode</strong>
         <span id="modeText">Word Of Truth Technical &amp; Vocational Centre · Motto: <em>Equipping Professional Equippers</em>.</span>
       </div>
       <div id="liveClock" class="clock"></div>
@@ -243,7 +244,7 @@
               <h2>QR &amp; Badge Terminal</h2>
               <button id="toggleCameraBtn" class="btn btn-sm btn-outline">Use Camera</button>
             </div>
-            <p class="muted">Scan a learner or staff QR badge, Admission/Staff ID (e.g. <code>WOT-L001</code>, <code>WOT-T01</code>, <code>WOT-N01</code>), or Biometric ID (e.g. <code>BIO-L001</code>).</p>
+            <p class="muted">Scan a learner or staff QR badge, Admission/Staff ID, or Biometric ID.</p>
             <div id="cameraBox" class="camera-box hidden">
               <video id="qrVideo" autoplay playsinline></video>
             </div>
@@ -425,9 +426,9 @@
         <div class="two-col equal">
           <div class="panel">
             <div class="panel-head">
-              <h2>Biometric Webhook Simulator</h2>
+              <h2>Biometric Terminal Punch</h2>
             </div>
-            <p class="muted">Test fingerprint/biometric terminal punches locally (e.g. <code>BIO-L001</code>, <code>BIO-T01</code>, <code>BIO-N01</code>) or push directly to your Odoo 19 endpoint <code>POST /attendance_system/biometric/push</code>.</p>
+            <p class="muted">Send a biometric punch locally or directly to your live Odoo 19 endpoint <code>POST /attendance_system/biometric/push</code>.</p>
             <form id="bioPushForm" class="stack-form">
               <label>
                 Device
@@ -436,7 +437,7 @@
               <div class="grid-2">
                 <label>
                   Biometric ID / Badge
-                  <input type="text" id="bioEmpIdent" class="input" value="BIO-L001" required />
+                  <input type="text" id="bioEmpIdent" class="input" placeholder="Enter Biometric ID or Badge" required />
                 </label>
                 <label>
                   Punch Type
@@ -450,30 +451,45 @@
               <button type="submit" class="btn btn-primary">Send Biometric Punch</button>
             </form>
             <div id="bioResult" class="alert hidden mt-2"></div>
+
+            <form id="addDeviceForm" class="stack-form border-top mt-3">
+              <h3>Register Biometric Device</h3>
+              <div class="grid-3">
+                <label>Device Name <input type="text" id="bioDevName" class="input" placeholder="Main Gate Scanner" required /></label>
+                <label>Serial / Code <input type="text" id="bioDevCode" class="input" placeholder="ZK-01" required /></label>
+                <label>API Token <input type="text" id="bioDevToken" class="input" placeholder="Device API token" required /></label>
+              </div>
+              <button type="submit" class="btn btn-outline btn-sm">Add Device</button>
+            </form>
+
             <h3 class="mt-3">Recent Device Logs</h3>
             <div id="bioLogsList" class="card-list"></div>
           </div>
 
           <div class="panel">
             <div class="panel-head">
-              <h2>Odoo 19 Backend Connection</h2>
+              <h2>Live Odoo 19 Backend Connection</h2>
             </div>
-            <p class="muted">Connect a hosted Word Of Truth Odoo 19 server URL below to send biometric webhook punches directly to PostgreSQL.</p>
+            <p class="muted">Connect this frontend to your live Odoo 19 + PostgreSQL server (e.g. <code>http://localhost:8069</code> or your hosted HTTPS domain) using a Device API Token from <strong>WOT Attendance → Configuration → Biometric Devices</strong>.</p>
             <form id="serverConfigForm" class="stack-form">
               <label>
-                Odoo 19 Server URL (Optional)
-                <input type="url" id="serverUrlInput" class="input" placeholder="https://attendance.wordoftruthcentre.co.ke" />
+                Odoo 19 Server URL
+                <input type="url" id="serverUrlInput" class="input" placeholder="http://localhost:8069" />
+              </label>
+              <label>
+                Device API Token
+                <input type="password" id="serverTokenInput" class="input" placeholder="Paste api_token from Odoo Biometric Devices" />
               </label>
               <div class="inline-form">
-                <button type="submit" class="btn btn-primary btn-sm">Save Server URL</button>
-                <button type="button" id="clearServerUrlBtn" class="btn btn-outline btn-sm">Use Browser Demo Only</button>
+                <button type="submit" class="btn btn-primary btn-sm">Connect &amp; Sync</button>
+                <button type="button" id="clearServerUrlBtn" class="btn btn-outline btn-sm">Disconnect Server</button>
               </div>
             </form>
             <div class="info-box mt-3">
               <strong>Word Of Truth Centre Official Details</strong>
               <ul class="detail-list">
                 <li><strong>Institution:</strong> Word Of Truth Technical &amp; Vocational Centre</li>
-                <li><strong>Capacity Modeled:</strong> 90 Learners (80–100), 18 Teaching Staff, 4 Non-Teaching Staff</li>
+                <li><strong>Supported Capacity:</strong> 80–100 Learners, 18 Teaching Staff, 4 Non-Teaching Staff</li>
                 <li><strong>Address:</strong> Maai Mahiu Town, Muthaiga Estate, Naivasha, Nakuru County, Kenya</li>
                 <li><strong>Phones:</strong> +254 705 379 234 / +254 717 527 515</li>
                 <li><strong>Email:</strong> info@wordoftruthcentre.co.ke</li>
